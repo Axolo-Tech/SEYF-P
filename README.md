@@ -14,6 +14,7 @@ advanced today by our Soroban contract. No seed phrase, no XLM for fees.**
 [Contract on stellar.expert](https://stellar.expert/explorer/public/contract/CCZ77VBEZZIRBK3Z7RO4W227764G76ILXKO664R622FOSJTE7BX4CWXH) ·
 [How it works](docs/how-it-works.md) ·
 [Contract spec](docs/contracts.md) ·
+[Deployments and hashes (Spanish)](soroban/DEPLOYMENTS.md) ·
 [HackMeridian scorecard](docs/hackmeridian-2026.md) ·
 [Español](README.es.md)
 
@@ -65,6 +66,14 @@ flowchart LR
     S[SEYF sponsor] -.->|fee-bump + reserves| W
 ```
 
+## Status as of 1 December 2026
+
+| | What it covers | Evidence |
+| --- | --- | --- |
+| **On mainnet (beta since 26 Oct 2026)** | Email sign-in; sponsored account and USDC trustline; receive USDC (address and QR) and send it to another Stellar account; save in and withdraw from the Meru vault; open and repay an advance; automatic `settle` by the keeper; activity with the USDC balance and its MXN equivalent | [Mainnet proof](#live-on-mainnet-proof) |
+| **Testnet only** | The full `seyf_advance` cycle against the DeFindex USDC testnet vault (25 Oct 2026). The MXN ramp over SPEI, KYC and tokenized CETES from Etherfuse, integrated against its sandbox; on mainnet the app shows them as "coming soon" (`NEXT_PUBLIC_SPEI_ENABLED` flag), and the same goes for currency conversion | [`soroban/DEPLOYMENTS.md` § Testnet](soroban/DEPLOYMENTS.md#testnet-25-de-octubre-de-2026-tesorería-dentro-del-contrato) (Spanish) |
+| **Planned** | Our own non-upgradable USDC vault, an audit of `seyf_advance`, SPEI on mainnet and higher caps | [What's next](#whats-next-scf) |
+
 ## Live on mainnet: proof
 
 Every step of the user journey has a mainnet transaction. Full tables: [`docs/contracts.md`](docs/contracts.md)
@@ -86,8 +95,16 @@ Every step of the user journey has a mainnet transaction. Full tables: [`docs/co
 - **SEP-1:** [`www.seyf.app/.well-known/stellar.toml`](https://www.seyf.app/.well-known/stellar.toml)
   publishes our SEP-10 signing key, the web-auth endpoint and the list of accounts we control.
 
-> **Try it yourself.** The allowlist is off, so any account can open an advance. The beta caps are
-> 1 USDC per user and 2 USDC in total, because the contract is not audited yet.
+> **Try it yourself.** There are two separate lists:
+>
+> - **The contract's allowlist** has been off since 26 Oct 2026, 05:23 UTC
+>   ([aea3eec0…](https://stellar.expert/explorer/public/tx/aea3eec00d6f6ea8346db6908f22df108882f745786250083e22c84eb12a7c8a)),
+>   so any account can open an advance. The beta caps stay: 1 USDC per user and 2 USDC in total,
+>   because the contract is not audited yet.
+> - **The sponsor's list** (`SEYF_BETA_ALLOWLIST` in `src/lib/stellar/sponsor.ts`) decides which
+>   accounts get their reserves and fees paid; `*` opens it to everyone. Its value lives in the
+>   deployment config, not in the repo. An account with no XLM that the sponsor does not cover
+>   cannot sign.
 
 ## The app
 
@@ -95,8 +112,9 @@ Every step of the user journey has a mainnet transaction. Full tables: [`docs/co
 | --- | --- | --- | --- |
 | <img src="docs/screenshots/app/01-home.jpg" width="200"/> | <img src="docs/screenshots/app/05-ahorro.jpg" width="200"/> | <img src="docs/screenshots/app/09-adelanto.jpg" width="200"/> | <img src="docs/screenshots/app/04-enviar.jpg" width="200"/> |
 
-The UI is in Mexican Spanish, because that's who it's for. The English walkthrough of every screen
-and of what happens on-chain behind each button is in [**docs/how-it-works.md**](docs/how-it-works.md).
+The UI is in Mexican Spanish and shows amounts in MXN, because that's who it's for. The English
+walkthrough of every screen and of what happens on-chain behind each button is in
+[**docs/how-it-works.md**](docs/how-it-works.md).
 
 ## Built on (Stellar Composed)
 
@@ -121,14 +139,18 @@ src/app/api/auth/sep10 → SEP-10 challenge/token (server signs with seyf-sep10-
 src/app/api/vault/*    → build deposit/withdraw XDR for the DeFindex vault; read position
 src/app/api/advance/*  → quote, position, build open/repay/settle XDR for seyf_advance
 src/app/api/stellar/sponsor/* → sponsored account, USDC trustline, fee-bumped submit (allowlisted ops, capped resourceFee)
-src/app/api/db/*       → Supabase metadata (vault names, profile), gated by the SEP-10 session
+src/app/api/db/*       → Supabase metadata, gated by the SEP-10 session
 soroban/seyf_advance   → the contract (Rust, soroban-sdk 29, 17 tests)
 .github/workflows/keeper.yml → settles covered advances every 10 minutes
 ```
 
 **Signing flow:** the server builds and simulates the transaction → Pollar shows it and the user
 signs → the server wraps it in a fee-bump paid by the sponsor and submits it (Horizon) → final result.
-The chain is the source of truth for balances. Supabase only stores labels such as vault names.
+
+**What Supabase stores.** The chain is the source of truth for balances, the vault and the
+advance. Supabase only keeps metadata: the profile (email, name, phone, risk profile), vault names,
+the Etherfuse KYC status, the server's rate-limit counters and, for the testnet SPEI ramp, CLABEs
+and payout accounts. The table inventory is in [`database/README.md`](database/README.md) (Spanish).
 
 ## Run it
 
@@ -137,12 +159,12 @@ npm install
 cp .env.example .env.local      # Pollar key, Stellar network/RPC, contract + vault ids, Supabase (optional)
 npm run dev                     # http://localhost:3000/app
 
-cd soroban && cargo test        # 17 contract tests
-stellar contract build          # wasm for deploy (Stellar CLI 28.1)
+cd soroban && cargo test --locked    # 17 contract tests
+stellar contract build --locked      # wasm for deploy (Stellar CLI 28.1)
 ```
 
-Without Supabase the app falls back to localStorage. The database schema is in
-[`database/schema.sql`](database/schema.sql).
+Develop on testnet: signing flows are not tested on mainnet. Without Supabase the app falls back
+to localStorage. The database schema is in [`database/schema.sql`](database/schema.sql).
 
 ## Security and known limits
 
@@ -150,8 +172,10 @@ Without Supabase the app falls back to localStorage. The database schema is in
   `repay` or `settle`, and no upgrade path.
 - The vault (Meru) belongs to a third party and can be upgraded by a single key. Next step: our own
   non-upgradable DeFindex vault under a SEYF multisig.
-- The sponsor only pays for allowlisted operations (the contract, the vault, the USDC SAC and the
-  USDC trustline), with a capped `resourceFee`.
+- For the accounts on its list, the sponsor only pays for these operations: creating the account,
+  the USDC trustline, USDC payments, and calls to the advance contract, the USDC vault and the
+  USDC SAC. The `resourceFee` is capped, and the sponsor routes require a SEP-10 session and a
+  rate limit.
 - Secrets live only on the server. The admin key lives in the OS secure store and never touches a
   server.
 
@@ -179,3 +203,9 @@ can be checked on stellar.expert.
 
 Seyfert Labs. Built in Lisbon at HackMeridian 2026 on top of the existing SEYF app. What changed
 during the event: [docs/hackmeridian-2026.md](docs/hackmeridian-2026.md#built-during-the-event).
+
+**Earlier version.** Before Stellar, SEYF ran on Arbitrum with MXNB, Privy and Foundry contracts,
+with test funds only. That rail no longer operates. The Foundry contracts left the tree in
+[#68](https://github.com/Seyfert-Labs/SEYF-P/pull/68) and are still browsable at commit
+[`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts). The remaining EVM code
+is being retired piece by piece and is not used in production.
