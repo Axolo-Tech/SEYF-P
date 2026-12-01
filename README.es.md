@@ -77,6 +77,7 @@ flowchart LR
 
 Cada paso del recorrido del usuario tiene una transacción en mainnet. Tablas completas:
 [`soroban/DEPLOYMENTS.md`](soroban/DEPLOYMENTS.md) (con cada hash) ·
+[`docs/mainnet.md`](docs/mainnet.md) (qué pantalla y qué ruta envían cada invocación) ·
 [`docs/contracts.md`](docs/contracts.md) (inglés).
 
 | Paso | Dónde | Transacción |

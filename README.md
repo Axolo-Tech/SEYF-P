@@ -77,7 +77,8 @@ flowchart LR
 ## Live on mainnet: proof
 
 Every step of the user journey has a mainnet transaction. Full tables: [`docs/contracts.md`](docs/contracts.md)
-(English) · [`soroban/DEPLOYMENTS.md`](soroban/DEPLOYMENTS.md) (Spanish, with every hash).
+(English) · [`soroban/DEPLOYMENTS.md`](soroban/DEPLOYMENTS.md) (Spanish, with every hash) ·
+[`docs/mainnet.md`](docs/mainnet.md) (Spanish: which screen and route sends each invocation).
 
 | Step | Where | Transaction |
 | --- | --- | --- |
