@@ -1,5 +1,10 @@
 # 🏦 SEYF — The AFORE of the Future
 
+> **Historical document (MXNB/Arbitrum era, June 2026).** It does not describe the current
+> product, which runs on Stellar: see the [README](../README.md). The Foundry contracts it mentions
+> left the tree in [#68](https://github.com/Seyfert-Labs/SEYF-P/pull/68) and are still browsable at
+> commit [`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts).
+
 > **The dignified retirement the system won't give you: in digital pesos and dollars, earning yield from day one, on-chain, and for everyone — including the 57% no pension fund covers.**
 
 **SEYF** is a retirement-savings super app built on **MXNB** (Bitso/Juno's digital peso on Arbitrum). It turns crypto rails into a neobank experience anyone understands: no gas, no seed phrases, no idea there's a blockchain underneath.
@@ -81,7 +86,7 @@ A verifiable **solvency invariant** (`/api/treasury/reconcile`): for each asset,
 - **Privy** — auth + embedded wallet + **ERC-4337 smart wallet with sponsored gas** (gasless UX)
 - **viem 2 + permissionless 0.2** — onchain
 - **Supabase** — persistence + reconciled per-user ledger
-- **Foundry** — contracts (`SeyfVaults`, `SeyfAdvance`)
+- **Foundry** — contracts (`SeyfVaults`, `SeyfAdvance`; archived at commit `0574001`)
 - **Arbitrum** — cheap, fast L2 settlement
 
 ## 📲 Features

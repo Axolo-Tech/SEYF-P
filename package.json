@@ -2,7 +2,7 @@
   "name": "seyf2",
   "version": "0.1.0",
   "private": true,
-  "description": "SEYF — super app de finanzas con integración Bitso Business / Juno (MXNB) y wallets sociales (Privy).",
+  "description": "SEYF — ahorro en USDC sobre Stellar mainnet: wallet Pollar, bóveda DeFindex sobre Blend y adelanto de rendimiento en Soroban.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
