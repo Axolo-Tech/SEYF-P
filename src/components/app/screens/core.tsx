@@ -1,6 +1,6 @@
 "use client";
 
-/* UTONOMA — pantallas core: Onboarding, Home, Wallet (wired a Juno) */
+/* SEYF: pantallas core (Onboarding, Inicio, Disponible, detalle de movimiento) */
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui";
 import { TopBar, SubHeader, TxnRow, PendingTxnRow, ConvTxnRow } from "../shared";
@@ -19,7 +19,6 @@ import { MoreSheet } from "../modals/MoreSheet";
 import { OnboardingQuiz } from "../RiskQuiz";
 import { loadRiskProfile, planById } from "../data";
 import { Portal } from "../Portal";
-import { ClabeCard } from "../ClabeCard";
 import { ProjectionCard } from "../ProjectionCard";
 import { GrowingAmount } from "../GrowingAmount";
 import { usePullToRefresh, PullIndicator } from "../PullToRefresh";
@@ -377,7 +376,7 @@ export function ScreenHome({ go }: { go: Go }) {
       <div className="scroll-bottom" />
 
       {modal === "deposit" && <Portal><DepositModal onClose={() => setModal(null)} onGoSavings={() => go("bovedas")} onSuccess={() => { refreshBal(); void stellarTxns.refresh(); if (stellar.authenticated) void stellar.refreshBalanceAfterTx(); }} /></Portal>}
-      {modal === "send" && <Portal><SendModal onClose={() => setModal(null)} onSuccess={() => { refreshBal(); void stellarTxns.refresh(); if (stellar.authenticated) void stellar.refreshBalanceAfterTx(); }} maxAmount={realData ? wallet.balance : undefined} /></Portal>}
+      {modal === "send" && <Portal><SendModal onClose={() => setModal(null)} onSuccess={() => { refreshBal(); void stellarTxns.refresh(); if (stellar.authenticated) void stellar.refreshBalanceAfterTx(); }} /></Portal>}
       {modal === "more" && <Portal><MoreSheet onClose={() => setModal(null)} /></Portal>}
     </div>
   );
@@ -592,152 +591,7 @@ export function ScreenWallet({ go }: { go: Go }) {
       <div className="scroll-bottom" />
 
       {modal === "deposit" && <Portal><DepositModal onClose={() => setModal(null)} onSuccess={onSuccess} /></Portal>}
-      {modal === "send" && <Portal><SendModal onClose={() => setModal(null)} onSuccess={onSuccess} maxAmount={realMode ? wallet.balance : undefined} /></Portal>}
-    </div>
-  );
-}
-
-/* ---------------- PRIMER DEPÓSITO (post-onboarding) ---------------- */
-
-const BANK_STEPS: { bank: string; logo: string; steps: string[] }[] = [
-  {
-    bank: "BBVA",
-    logo: "🔵",
-    steps: [
-      "Abre la app de BBVA México.",
-      "Ve a Transferir → A cuenta CLABE.",
-      "Pega tu CLABE de 18 dígitos.",
-      "Ingresa el monto y confirma con tu huella o NIP.",
-    ],
-  },
-  {
-    bank: "Nu",
-    logo: "🟣",
-    steps: [
-      "Abre la app de Nu.",
-      "Toca Transferir → Ingresar CLABE.",
-      "Pega tu CLABE y escribe el monto.",
-      "Confirma la transferencia.",
-    ],
-  },
-  {
-    bank: "Santander",
-    logo: "🔴",
-    steps: [
-      "Abre SuperMóvil de Santander.",
-      "Ve a Pagos y Transferencias → SPEI.",
-      "Selecciona Nueva cuenta y pega tu CLABE.",
-      "Indica el monto y autoriza con Token.",
-    ],
-  },
-  {
-    bank: "Banamex",
-    logo: "🟠",
-    steps: [
-      "Abre Citibanamex Móvil.",
-      "Ve a Transferencias → A otros bancos (SPEI).",
-      "Ingresa la CLABE y el monto.",
-      "Confirma con tu contraseña de operaciones.",
-    ],
-  },
-  {
-    bank: "HSBC",
-    logo: "⬛",
-    steps: [
-      "Abre la app de HSBC México.",
-      "Ve a Pagar y Transferir → Transferencia SPEI.",
-      "Pega tu CLABE de 18 dígitos.",
-      "Escribe el monto y confirma con tu NIP.",
-    ],
-  },
-];
-
-function BankAccordion() {
-  const [open, setOpen] = useState<string | null>(null);
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {BANK_STEPS.map((b) => {
-        const isOpen = open === b.bank;
-        return (
-          <div key={b.bank} className="card" style={{ padding: 0, overflow: "hidden" }}>
-            <button
-              onClick={() => setOpen(isOpen ? null : b.bank)}
-              style={{
-                display: "flex", alignItems: "center", gap: 12,
-                padding: "14px 16px", width: "100%", textAlign: "left",
-                background: "none", border: "none", cursor: "pointer",
-              }}
-            >
-              <span style={{ fontSize: 22, flexShrink: 0 }}>{b.logo}</span>
-              <span style={{ flex: 1, fontWeight: 800, fontSize: 15 }}>{b.bank}</span>
-              <Icon name={isOpen ? "chevD" : "chevR"} size={16} color="var(--txt-dim)" />
-            </button>
-            {isOpen && (
-              <div style={{ padding: "0 16px 16px" }}>
-                <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 8 }}>
-                  {b.steps.map((s, i) => (
-                    <li key={i} style={{ fontSize: 13, color: "var(--txt-muted)", lineHeight: 1.5 }}>{s}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-export function DepositOnboarding({ onDone }: { onDone: () => void }) {
-  return (
-    <div className="screen screen-enter">
-      <div className="safe-top" />
-      <div className="app-head" style={{ paddingTop: 4 }}>
-        <p className="name">Haz tu primer depósito</p>
-      </div>
-      <div className="screen-pad">
-        {/* Hero copy */}
-        <div className="card glow" style={{ padding: 20, marginBottom: 18 }}>
-          <p className="eyebrow">Tu cuenta está lista</p>
-          <p style={{ margin: "10px 0 0", fontSize: 14, color: "var(--txt-muted)", lineHeight: 1.55 }}>
-            Transfiere desde cualquier banco mexicano a tu CLABE dedicada.
-            Tu dinero se acredita <b style={{ color: "var(--txt)" }}>en minutos</b> y empieza a crecer de inmediato.
-          </p>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, fontSize: 13, color: "var(--txt-muted)" }}>
-            <Icon name="clock" size={15} color="var(--accent)" />
-            <span>El primer depósito puede tardar hasta <b style={{ color: "var(--txt)" }}>15 minutos</b> en reflejarse.</span>
-          </div>
-        </div>
-
-        {/* CLABE grande */}
-        <p className="eyebrow" style={{ marginBottom: 12 }}>Tu CLABE de depósito (SPEI)</p>
-        <ClabeCard />
-
-        {/* Monto mínimo */}
-        <div className="card" style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12, background: "var(--accent-2-soft)", border: "none" }}>
-          <Icon name="info" size={18} color="var(--accent-2)" />
-          <p style={{ margin: 0, fontSize: 13, color: "var(--txt-muted)", lineHeight: 1.4 }}>
-            Depósito mínimo: <b style={{ color: "var(--txt)" }}>$500 MXN</b>. Sin comisión.
-          </p>
-        </div>
-
-        {/* Acordeón por banco */}
-        <div className="sec-head" style={{ marginTop: 24 }}>
-          <h3>Cómo transferir desde tu banco</h3>
-        </div>
-        <BankAccordion />
-
-        {/* CTAs */}
-        <div style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 12 }}>
-          <button className="btn btn-primary" onClick={onDone}>
-            Ya deposité — ir a mi dashboard
-          </button>
-          <button className="btn btn-ghost" onClick={onDone}>
-            Lo haré después
-          </button>
-        </div>
-      </div>
-      <div className="scroll-bottom" />
+      {modal === "send" && <Portal><SendModal onClose={() => setModal(null)} onSuccess={onSuccess} /></Portal>}
     </div>
   );
 }

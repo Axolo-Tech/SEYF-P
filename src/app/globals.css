@@ -413,7 +413,7 @@ html, body {
 .bars .b.hi { background: var(--accent); }
 
 /* ============================================================
-   Juno integration UI — depósito / redención (modales + inputs)
+   Modales e inputs
    ============================================================ */
 /* Pollar pinta su diálogo de firma ("Confirm transaction") con z-index 50 y lo
    fija con un estilo inline (--pollar-brand-overlay-z-index: 50), así que la
@@ -459,26 +459,14 @@ html, body {
 .alert-ok { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(200,255,77,.25); }
 .alert-info { background: var(--accent-2-soft); color: #c4b5fd; border: 1px solid rgba(139,92,246,.25); }
 
-.clabe-box {
-  background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: 14px;
-  padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px;
-}
-.clabe-box .clabe-val { font-family: var(--font-display), sans-serif; font-size: 18px; font-weight: 700; letter-spacing: .04em; }
-
 .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.bank-opt {
-  width: 100%; text-align: left; background: var(--surface-2); border: 1px solid var(--line);
-  border-radius: 14px; padding: 14px 16px; margin-top: 10px; cursor: pointer; color: var(--txt);
-  display: flex; align-items: center; gap: 12px; transition: border-color .15s, background .15s;
-}
-.bank-opt.sel { border-color: var(--accent); background: var(--accent-soft); }
 .skel { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
   background-size: 200% 100%; animation: shimmer 1.3s infinite; border-radius: 8px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
-/* tarjeta de depósito (CLABE) */
+/* tarjeta de la cuenta Stellar */
 .deposit-card {
   border-radius: 22px; padding: 22px; position: relative; overflow: hidden;
   background: linear-gradient(135deg, #14331f 0%, #0b0a14 100%);
@@ -487,4 +475,3 @@ html, body {
 }
 .deposit-card .dc-glow { position: absolute; right: -40px; top: -50px; width: 200px; height: 200px; border-radius: 50%;
   background: radial-gradient(circle, var(--accent-soft), transparent 70%); filter: blur(6px); pointer-events: none; }
-.deposit-card .dc-clabe { font-size: 22px; font-weight: 700; letter-spacing: .08em; color: var(--txt); }

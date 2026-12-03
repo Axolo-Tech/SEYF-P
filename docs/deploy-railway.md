@@ -110,7 +110,7 @@ Con producción configurada pero sin tocar el DNS:
 curl.exe -sI https://<servicio>.up.railway.app/.well-known/stellar.toml
 curl.exe -sI https://<servicio>.up.railway.app/app
 curl.exe -sI https://<servicio>.up.railway.app/retiro
-curl.exe -sI https://<servicio>.up.railway.app/api/juno/health
+curl.exe -sI https://<servicio>.up.railway.app/api/bitso/rates
 ```
 
 Debe dar 200, 200, 200 y 404 (rieles heredados apagados). Revisa también en
@@ -142,7 +142,7 @@ con sesión solo se verifica después del corte.
 curl.exe -IL https://seyf.app/
 curl.exe -sI https://www.seyf.app/.well-known/stellar.toml
 curl.exe -s  https://www.seyf.app/.well-known/stellar.toml
-curl.exe -sI https://www.seyf.app/api/juno/health
+curl.exe -sI https://www.seyf.app/api/bitso/rates
 ```
 
 - `seyf.app` → 308 → `www.seyf.app` → 200.
