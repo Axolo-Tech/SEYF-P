@@ -87,7 +87,7 @@ No Storybook, no documented design-system package. Components are plain React fu
 - **Modals:** `src/components/app/modals/*` rendered through `Portal.tsx` (portals to `<body>`); styled with `.modal-overlay` + `.modal-sheet` (bottom-sheet pattern, `sheetUp` animation, `.modal-grab` handle).
 - **Brand:** `src/components/brand/SeyfLogo.tsx` — `SeyfSymbol`, `SeyfMark`, etc., rendering SVGs from `/public/brand`.
 
-`WalletContext` (`src/components/wallet/`) abstracts Privy — screens never import Privy hooks directly.
+`WalletContext` (`src/components/wallet/`) gives screens the wallet state: `PollarBridge` fills it with the Pollar Stellar account and its USDC balance. `SeyfApp.tsx`, `screens/account.tsx` and `screens/invest.tsx` also call `usePollar()` from `@pollar/react` directly.
 
 ---
 
@@ -128,7 +128,7 @@ src/
       modals/             # bottom-sheet modals via Portal
       data.ts, nav.ts     # mock data + nav types (Go/Screen)
     brand/                # SeyfLogo (SVG brand marks)
-    wallet/               # WalletContext (Privy abstraction)
+    wallet/               # WalletContext (filled by PollarBridge)
     landing/              # public landing
 ```
 

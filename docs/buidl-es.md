@@ -1,5 +1,10 @@
 # 🏦 SEYF — La AFORE del futuro
 
+> **Documento histórico (etapa MXNB/Arbitrum, junio de 2026).** No describe el producto actual,
+> que corre sobre Stellar: ver el [README](../README.es.md). Los contratos de Foundry que menciona
+> salieron del árbol en [#68](https://github.com/Seyfert-Labs/SEYF-P/pull/68) y siguen
+> consultables en el commit [`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts).
+
 > **El retiro digno que el sistema no te va a dar: en pesos y dólares digitales, rindiendo desde el día uno, on-chain y para todos — incluido el 57% que ninguna AFORE cubre.**
 
 **SEYF** es una super app de ahorro para el retiro construida sobre **MXNB** (el peso digital de Bitso/Juno en Arbitrum). Convierte rieles cripto en una experiencia de neobanco que cualquiera entiende: sin gas, sin seed phrases, sin saber que hay blockchain debajo.
@@ -82,7 +87,7 @@ Y un **invariante de solvencia** verificable (`/api/treasury/reconcile`): para c
 - **Privy** — auth + embedded wallet + **smart wallet ERC-4337 con gas patrocinado** (UX sin gas)
 - **viem 2 + permissionless 0.2** — onchain
 - **Supabase** — persistencia + ledger per-usuario reconciliado
-- **Foundry** — contratos (`SeyfVaults`, `SeyfAdvance`)
+- **Foundry** — contratos (`SeyfVaults`, `SeyfAdvance`; archivados en el commit `0574001`)
 - **Arbitrum** — settlement L2 barato y rápido
 
 ## 📲 Features

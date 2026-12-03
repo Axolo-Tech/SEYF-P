@@ -99,8 +99,10 @@ envía → resultado final.
   (`requireSession` / `requireDbAccess`); las del sponsor, además, rate limit.
   Una ruta nueva de ese tipo hace lo mismo.
 - El sponsor solo cubre las operaciones permitidas en `src/lib/stellar/sponsor.ts`
-  (contrato del adelanto, vault USDC, SAC de USDC y trustline de USDC), con
-  `resourceFee` topado. Ampliar esa lista es una decisión de seguridad, no un detalle.
+  (crear la cuenta, trustline de USDC, envíos de USDC y llamadas al contrato del
+  adelanto, al vault USDC y al SAC de USDC), solo para las cuentas de
+  `SEYF_BETA_ALLOWLIST` y con `resourceFee` topado. Ampliar esa lista es una
+  decisión de seguridad, no un detalle.
 - Red, passphrase, Horizon y RPC salen solo de `src/lib/stellar/network.ts`.
   SDF no corre RPC público de mainnet: el proveedor se elige por env.
 - Soroban: `simulateTransaction` + `assembleTransaction` antes de enviar, y
@@ -121,7 +123,9 @@ partes. No le agregues funciones ni la tomes como referencia de arquitectura.
   404 en producción salvo con `SEYF_LEGACY_RAILS_ENABLED=true`.
 - `src/lib/{juno,bitso,dynerox}`, `src/lib/chain.ts` (Arbitrum),
   `src/services/junoService.ts`, `src/types/{juno,dynerox}.ts`, `src/hooks/useJuno.ts`,
-  `src/hooks/useOnchain.ts`, `src/components/wallet/PrivyBridge.tsx` y `contracts/` (Foundry).
+  `src/hooks/useOnchain.ts` y `src/components/wallet/PrivyBridge.tsx`.
+- Los contratos de Foundry (`contracts/`) salieron del árbol en #68; siguen
+  consultables en el commit `0574001` (`git show 0574001:contracts/README.md`).
 - `WalletContext` conserva nombres de la etapa EVM (`sendMXNB`, `smartAddress`,
   `balance` comentado como MXNB). `PollarBridge` lo llena con la cuenta Stellar
   y el saldo en USDC, y las operaciones EVM lanzan error.

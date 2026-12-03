@@ -1,385 +1,186 @@
 <div align="center">
 
+<img src="docs/screenshots/landing/hero.jpg" alt="Landing de SEYF" width="820" />
+
 # SEYF
 
-### La super app de ahorro e inversión sobre Stellar
+### Ahorro que te paga hoy, sobre Stellar mainnet
 
-Bóvedas de rendimiento real (CETES, USDC, XLM) · KYC integrado · On-ramp SPEI · Wallet embebida sin seed phrase
-Construida sobre **Stellar/Soroban**, **DeFindex**, **Etherfuse** y **Pollar**.
+**Ahorra en USDC, gana rendimiento real de Blend a través de un vault de DeFindex y recibe hoy el
+rendimiento de mañana con nuestro contrato Soroban. Sin seed phrase y sin XLM para comisiones.**
 
-<br/>
+[**App en vivo → www.seyf.app/app**](https://www.seyf.app/app) ·
+[Landing](https://www.seyf.app) ·
+[Contrato en stellar.expert](https://stellar.expert/explorer/public/contract/CCZ77VBEZZIRBK3Z7RO4W227764G76ILXKO664R622FOSJTE7BX4CWXH) ·
+[Cómo funciona (inglés)](docs/how-it-works.md) ·
+[Especificación del contrato (inglés)](docs/contracts.md) ·
+[Despliegues y hashes](soroban/DEPLOYMENTS.md) ·
+[English](README.md)
 
-![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs)
-![Stellar](https://img.shields.io/badge/Stellar-Soroban-7C3AED?style=for-the-badge&logo=stellar&logoColor=white)
-![DeFindex](https://img.shields.io/badge/DeFindex-Yield_Vaults-5BD6C0?style=for-the-badge)
-![Etherfuse](https://img.shields.io/badge/Etherfuse-KYC_+_Bonds-FF6B35?style=for-the-badge)
-![Pollar](https://img.shields.io/badge/Pollar-Wallet_Stellar-6A4BFF?style=for-the-badge)
-![Stellar DEX](https://img.shields.io/badge/Stellar-SDEX-28A0F0?style=for-the-badge&logo=stellar&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Stellar mainnet](https://img.shields.io/badge/Stellar-mainnet-000?style=for-the-badge&logo=stellar)
+![Soroban](https://img.shields.io/badge/Soroban-seyf__advance-7C3AED?style=for-the-badge)
+![DeFindex](https://img.shields.io/badge/DeFindex-vault_USDC-5BD6C0?style=for-the-badge)
+![Blend](https://img.shields.io/badge/Blend-rendimiento-1E88E5?style=for-the-badge)
+![Pollar](https://img.shields.io/badge/Pollar-wallet_embebida-6A4BFF?style=for-the-badge)
 
 </div>
 
-> **English / jueces de HackMeridian:** [README.md](README.md). Este documento describe la app completa en español; lo que está en mainnet y sus hashes están en [`soroban/DEPLOYMENTS.md`](soroban/DEPLOYMENTS.md).
-
 ---
 
-## Tabla de contenidos
+**HackMeridian 2026 · Categoría: Scale · Track: Stellar Composed** (dos o más proyectos del
+ecosistema combinados). De las prioridades de este año, SEYF cubre **contratos inteligentes**
+(nuestro propio contrato Soroban en mainnet). No cubre smart accounts: la wallet es una cuenta
+cofirmada de Pollar y la passkey solo sirve para recuperarla. Tampoco cubre cross-chain.
 
-- [Qué es SEYF](#qué-es-seyf)
-- [Arquitectura](#arquitectura)
-- [Tecnologías](#tecnologías)
-- [Flujos principales](#flujos-principales)
-- [Estrategias DeFindex](#estrategias-defindex)
-- [API (endpoints)](#api-endpoints)
-- [Variables de entorno](#variables-de-entorno)
-- [Arranque](#arranque)
-- [Estructura del proyecto](#estructura-del-proyecto)
-- [Seguridad](#seguridad)
-- [Riesgos de la beta en mainnet](#riesgos-de-la-beta-en-mainnet)
-- [Roadmap](#roadmap)
+## El problema
 
----
+En México, la mayoría ahorra en una cuenta al ~0 % o en una Afore que nunca ve. Hay productos con
+rendimiento, pero piden cosas que un ahorrador común no tiene: una seed phrase, XLM para pagar
+comisiones, trustlines, una extensión de wallet. Y aun cuando el ahorro rinde, el rendimiento llega
+después. Quien tiene un gasto inesperado hoy tiene que romper su ahorro.
 
-## Qué es SEYF
+## Qué hace SEYF
 
-SEYF es una plataforma de ahorro e inversión para México que combina la experiencia de un neobank (SPEI, pesos, copy simple) con infraestructura DeFi sobre Stellar que el usuario nunca ve:
+1. **Entras con tu correo.** [Pollar](https://pollar.xyz) crea una wallet de Stellar cofirmada
+   (Turnkey 2 de 2). Sin seed phrase y sin extensión.
+2. **Recibes USDC.** La app habilita la trustline de USDC por ti. Nuestro sponsor paga la reserva y
+   cada comisión con un fee-bump, así que **el usuario nunca necesita XLM**.
+3. **Ahorras en un vault.** El USDC entra a un vault USDC de DeFindex (Meru), que lo presta en un
+   pool de Blend. El saldo crece cada segundo en pantalla, anclado al valor real on-chain.
+4. **Pides un adelanto de tu rendimiento.** Nuestro contrato Soroban, `seyf_advance`, bloquea tus
+   acciones del vault y te paga hoy, desde su propia tesorería, el rendimiento que ganarán en 1 a 30
+   días. Tu capital nunca se toca:
+   - **repaga** antes y todo se libera de una vez; o
+   - no hagas nada: cuando el rendimiento real de Blend cubre el adelanto, un keeper llama
+     **settle** y recibes tu capital completo.
 
-| | |
-|---|---|
-| **Bóvedas de rendimiento real** | Depósitos en vaults DeFindex (Soroban) con estrategias CETES (~10.5% APY), USDC (~4.5%) y XLM (~2.8%). El saldo y rendimiento son on-chain. |
-| **Wallet sin seed phrase** | El usuario entra con correo (Privy) y firma en Stellar con **Pollar** (passkeys/OTP). Sin extensiones ni frases semilla. |
-| **KYC integrado** | Verificación de identidad (CURP, INE, selfie) dentro de la app vía **Etherfuse**. El usuario nunca sale de SEYF. |
-| **On-ramp SPEI** | Depósitos en pesos por transferencia bancaria. CLABE individual por usuario. |
-| **Conversión de divisas** | XLM ↔ USDC vía SDEX (Stellar DEX). MXN ↔ fiat vía Bitso. |
+```mermaid
+flowchart LR
+    U([Ahorrador<br/>entra con correo]) -->|wallet cofirmada de Pollar| W[Cuenta Stellar<br/>sin XLM]
+    W -->|depósito USDC| V[Vault DeFindex<br/>Meru · USDC]
+    V -->|presta en| B[(Pool de Blend<br/>rendimiento real)]
+    W -->|bloquea acciones del vault| A{{seyf_advance<br/>Soroban}}
+    A -->|adelanto desde la tesorería| W
+    K[Keeper<br/>GitHub Actions] -->|settle cuando<br/>rendimiento ≥ adelanto| A
+    S[Sponsor de SEYF] -.->|fee-bump + reservas| W
+```
 
-Cada usuario tiene **saldo real on-chain en Stellar**, bóvedas con rendimiento verificable, KYC persistido y un perfil multi-dispositivo en Supabase.
+## Estado al 1 de diciembre de 2026
 
----
+| | Qué incluye | Evidencia |
+| --- | --- | --- |
+| **En mainnet (beta desde el 26-oct-2026)** | Entrar con correo; cuenta y trustline de USDC patrocinadas; recibir USDC (dirección y QR) y enviarlo a otra cuenta Stellar; ahorrar y retirar en el vault Meru; pedir y repagar el adelanto; `settle` automático del keeper; Movimientos con saldo en USDC y su equivalente en MXN | [Pruebas en mainnet](#en-mainnet-pruebas) |
+| **Solo en testnet** | El ciclo completo de `seyf_advance` contra el vault USDC de DeFindex en testnet (25-oct-2026). La rampa MXN por SPEI, el KYC y los CETES tokenizados de Etherfuse, integrados contra su sandbox; en mainnet la app los muestra como "próximamente" (bandera `NEXT_PUBLIC_SPEI_ENABLED`), igual que la conversión de divisas | [`soroban/DEPLOYMENTS.md` § Testnet](soroban/DEPLOYMENTS.md#testnet-25-de-octubre-de-2026-tesorería-dentro-del-contrato) |
+| **Planeado** | Vault USDC propio y no actualizable, auditoría de `seyf_advance`, rampa SPEI en mainnet y topes más altos | [Qué sigue](#qué-sigue-scf) |
+
+## En mainnet: pruebas
+
+Cada paso del recorrido del usuario tiene una transacción en mainnet. Tablas completas:
+[`soroban/DEPLOYMENTS.md`](soroban/DEPLOYMENTS.md) (con cada hash) ·
+[`docs/mainnet.md`](docs/mainnet.md) (qué pantalla y qué ruta envían cada invocación) ·
+[`docs/contracts.md`](docs/contracts.md) (inglés).
+
+| Paso | Dónde | Transacción |
+| --- | --- | --- |
+| Trustline de USDC patrocinada (el usuario queda con 0 XLM) | app, wallet Pollar | [d8d98a95…](https://stellar.expert/explorer/public/tx/d8d98a958538a4183878f65eaf0863650eec9b232db714870cceb466aca9a840) |
+| Ahorrar 5 USDC en el vault de DeFindex, prestados en Blend | app | [23572a98…](https://stellar.expert/explorer/public/tx/23572a98345f5973a144cd40422c22f815ac8d76b89e68e188cbcd8767a858d1) |
+| `open_advance`: rendimiento pagado hoy desde la tesorería del contrato | app | [ab42eac9…](https://stellar.expert/explorer/public/tx/ab42eac9fbd19885cbe6f7fa47a035531ff794f387fd3f5a171ce0fb4586606c) |
+| `repay`: pago anticipado, todas las acciones liberadas | app | [5cfd5592…](https://stellar.expert/explorer/public/tx/5cfd5592482eac2cdb08a077df8b7e40696e1b2c24d284e1aaef98445bf4da80) |
+| `settle` del keeper cuando el **rendimiento real de Blend** cubrió el adelanto | GitHub Actions | [be77ba1e…](https://stellar.expert/explorer/public/tx/be77ba1e080e77d337c45b351226d535982bafb24be2fb9ef022ff58ec5e0e19) |
+| Retiro del vault que salió del pool de Blend | CLI | [082bee22…](https://stellar.expert/explorer/public/tx/082bee220cdde1d072b6d7d8792a6e4d1b53ae152433ac31bd7e225824ec45de) |
+| Despliegue del contrato · tesorería fondeada | CLI | [1fa79ed9…](https://stellar.expert/explorer/public/tx/1fa79ed90c90bf71063be5fbbdcc5fd30ea398d47d8dee7e3a12ff34cd6e540c) · [633b79df…](https://stellar.expert/explorer/public/tx/633b79df5073010cdc92a1a37766f92602f52169bda0ea2e69916bcf4ea40c8c) |
+
+- **Contrato:** `CCZ77VBEZZIRBK3Z7RO4W227764G76ILXKO664R622FOSJTE7BX4CWXH` · **Vault:** Meru
+  `CCA2ZJP5BVRXYTQH4FAGHCAUMRYCXVC4CRYC2NXHWMR7TIVX36U7F5HR` · **USDC:** Circle
+  `GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`
+- **SEP-1:** [`www.seyf.app/.well-known/stellar.toml`](https://www.seyf.app/.well-known/stellar.toml)
+  publica nuestra llave de firma SEP-10, el endpoint de web auth y la lista de cuentas que controlamos.
+
+> **Pruébalo.** Hay dos listas distintas:
+>
+> - **La del contrato** está apagada desde el 26-oct-2026 a las 05:23 UTC
+>   ([aea3eec0…](https://stellar.expert/explorer/public/tx/aea3eec00d6f6ea8346db6908f22df108882f745786250083e22c84eb12a7c8a)):
+>   cualquier cuenta puede pedir un adelanto. Los topes de la beta siguen: 1 USDC por usuario y
+>   2 USDC en total, porque el contrato aún no está auditado.
+> - **La del sponsor** (`SEYF_BETA_ALLOWLIST` en `src/lib/stellar/sponsor.ts`) decide a qué cuentas
+>   les paga reservas y comisiones; con `*` queda abierta a cualquiera. Su valor vive en la
+>   configuración del despliegue, no en el repo. Una cuenta sin XLM que el sponsor no cubre no puede
+>   firmar.
+
+## La app
+
+| Inicio | Ahorro (bóvedas) | Adelanto | Enviar |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/app/01-home.jpg" width="200"/> | <img src="docs/screenshots/app/05-ahorro.jpg" width="200"/> | <img src="docs/screenshots/app/09-adelanto.jpg" width="200"/> | <img src="docs/screenshots/app/04-enviar.jpg" width="200"/> |
+
+La interfaz está en español de México y muestra montos en MXN. El recorrido de cada pantalla, y lo
+que pasa on-chain detrás de cada botón, está en [**docs/how-it-works.md**](docs/how-it-works.md)
+(inglés).
+
+## Construido sobre (Stellar Composed)
+
+SEYF combina **cinco** piezas del ecosistema en lugar de reconstruirlas, y agrega un solo contrato
+propio: la parte que nos hace distintos.
+
+| Pieza | Papel en SEYF | Propia o reutilizada |
+| --- | --- | --- |
+| **Soroban: `seyf_advance`** | Custodia las acciones del vault y adelanta su rendimiento desde una tesorería dentro del contrato | **Propia** · [especificación](docs/contracts.md) |
+| **DeFindex** | Vault USDC tokenizado (Meru) donde ahorra el usuario | Reutilizada |
+| **Blend** | Pool de préstamos donde el vault gana rendimiento real | Reutilizada, a través de DeFindex |
+| **Pollar** | Entrada con correo, wallet embebida cofirmada, diálogo de firma | Reutilizada |
+| **USDC de Circle + SAC** | El activo ahorrado, que el contrato mueve con su Stellar Asset Contract | Reutilizada |
+| **SEP-10 · SEP-1 · fee-bump (CAP-15) · reservas patrocinadas (CAP-33)** | Sesión, descubrimiento y experiencia sin comisiones | Primitivas de Stellar |
 
 ## Arquitectura
 
-```mermaid
-flowchart TB
-    subgraph Client["Cliente · Next.js 16 + React 19"]
-        App["App /app"]
-        Hooks["Hooks\nuseStellarVaults · useDefindexStrategies\nuseDefindexPositions · useKycStatus"]
-        Store["store.ts\nSupabase ↔ localStorage"]
-    end
-
-    subgraph Auth["Identidad"]
-        Privy["Privy\nLogin social (Email OTP)"]
-        Pollar["Pollar\nWallet Stellar (passkeys/OTP)"]
-    end
-
-    subgraph Yield["Motor de rendimiento · Stellar/Soroban"]
-        DeFindex[("DeFindex SDK\nVaults: CETES · USDC · XLM")]
-        Soroban[("Soroban\nContratos de vault")]
-    end
-
-    subgraph KYC["Verificación · Etherfuse"]
-        EtherfuseAPI[("Etherfuse API\nKYC + Stablebonds")]
-    end
-
-    subgraph FX["Conversión de divisas"]
-        Bitso[("Bitso\nÓrdenes de mercado")]
-        SDEX[("SDEX\nStellar DEX · Horizon")]
-    end
-
-    subgraph Server["Servidor · Route Handlers"]
-        APIDefindex["/api/defindex/*\ndeposit · withdraw · balance"]
-        APISeyf["/api/seyf/*\nKYC · ramp · stellar-fund"]
-        APIConvert["/api/convert\nFX pooled+ledger"]
-        APIDB["/api/db/*\nSupabase"]
-    end
-
-    subgraph Infra["Persistencia"]
-        SB[("Supabase\nPerfiles · vaults · ledger · KYC")]
-    end
-
-    App --> Hooks
-    App --> Store
-    Privy -->|auth| App
-    Pollar -->|firma Stellar| Hooks
-    Hooks -->|fetch| APIDefindex -->|SDK| DeFindex --> Soroban
-    Hooks -->|fetch| APISeyf --> EtherfuseAPI
-    Hooks -->|fetch| APIConvert --> Bitso
-    Store -->|fetch| APIDB --> SB
-
-    classDef stellar fill:#7C3AED,stroke:#fff,color:#fff;
-    classDef defi fill:#0A2E1C,stroke:#5BD6C0,color:#5BD6C0;
-    classDef eth fill:#1A0A0F,stroke:#FF6B35,color:#FF6B35;
-    classDef db fill:#1C1C1C,stroke:#3ECF8E,color:#3ECF8E;
-    class Soroban,DeFindex stellar
-    class Bitso,SDEX defi
-    class EtherfuseAPI eth
-    class SB db
+```
+src/app/app            → el producto (Next.js 16, React 19): pestañas Inicio · Ahorro · Adelanto
+src/app/retiro         → flujo enfocado de mainnet usado durante el evento (mismo backend)
+src/app/api/auth/sep10 → challenge y token SEP-10 (el servidor firma con seyf-sep10-hot)
+src/app/api/vault/*    → arma el XDR de depósito y retiro del vault de DeFindex; lee la posición
+src/app/api/advance/*  → cotización, posición y XDR de open/repay/settle de seyf_advance
+src/app/api/stellar/sponsor/* → cuenta patrocinada, trustline de USDC y envío con fee-bump
+src/app/api/db/*       → metadatos en Supabase, detrás de la sesión SEP-10
+soroban/seyf_advance   → el contrato (Rust, soroban-sdk 29, 17 pruebas)
+.github/workflows/keeper.yml → liquida los adelantos cubiertos cada 10 minutos
 ```
 
-**Principios de diseño:**
+**Flujo de firma:** el servidor arma y simula la transacción → Pollar la muestra y el usuario
+firma → el servidor la envuelve en un fee-bump del sponsor y la envía (Horizon) → resultado final.
 
-- **Secrets en el servidor** — API keys de DeFindex, Etherfuse, Bitso nunca llegan al navegador.
-- **Saldo real on-chain** — El balance del usuario se lee de la vault DeFindex en Stellar, no de una base de datos.
-- **Firma del usuario** — Cada depósito/retiro requiere que el usuario autorice con OTP o passkey (Pollar).
-- **Money timer** — El saldo crece en pantalla en tiempo real, anclado al `updated_at` de Supabase y el APY de la estrategia.
+**Qué guarda Supabase.** La cadena es la fuente de verdad de los saldos, del vault y del adelanto.
+Supabase solo guarda metadatos: el perfil (correo, nombre, teléfono, perfil de riesgo), los nombres
+de las bóvedas, el estado del KYC de Etherfuse, los contadores del rate limit del servidor y, para
+la rampa SPEI de testnet, las CLABE y cuentas destino. El inventario de tablas está en
+[`database/README.md`](database/README.md).
 
----
-
-## Tecnologías
-
-| Capa | Tecnología | Rol |
-|------|-----------|-----|
-| **Framework** | Next.js 16 (App Router, Turbopack) · React 19 · TypeScript 5 | UI + API routes |
-| **Blockchain** | Stellar (Soroban) · Testnet/Mainnet | Red donde viven los fondos |
-| **Yield vaults** | [DeFindex](https://defindex.io) (`@defindex/sdk`) | Vaults de rendimiento (CETES, USDC, XLM) |
-| **DEX** | Stellar SDEX (Horizon path payments) | XLM ↔ USDC on-chain |
-| **Wallet Stellar** | [Pollar](https://pollar.xyz) (`@pollar/core`, `@pollar/react`) | Wallet embebida con passkeys/OTP headless |
-| **Auth** | [Privy](https://privy.io) (`@privy-io/react-auth`) | Login social (Email OTP) |
-| **KYC + Bonos** | [Etherfuse](https://etherfuse.com) | Verificación de identidad + CETES tokenizados |
-| **On-ramp fiat** | SPEI (Juno / Dynerox) | Depósitos y retiros en pesos mexicanos |
-| **FX** | Bitso REST API | Conversiones MXN ↔ divisas (pooled+ledger) |
-| **Persistencia** | [Supabase](https://supabase.com) (Postgres) | Perfiles, vaults, ledger, KYC, rate limits |
-
----
-
-## Flujos principales
-
-### Onboarding + wallet Stellar
-
-```mermaid
-sequenceDiagram
-    actor U as Usuario
-    participant App
-    participant Privy
-    participant Pollar
-    participant SB as Supabase
-    U->>App: Abrir /app
-    App->>Privy: login (Email OTP)
-    Privy-->>U: código al correo
-    U->>Privy: ingresa código
-    Privy-->>App: authenticated + email
-    App->>Pollar: sendCode(email) — OTP headless
-    Pollar-->>U: código de verificación Stellar al correo
-    U->>App: ingresa código Pollar
-    Pollar-->>App: wallet Stellar creada (publicKey G...)
-    App->>SB: upsertProfile(wallet, email)
-```
-
-### Depósito en bóveda DeFindex
-
-```mermaid
-sequenceDiagram
-    actor U as Usuario
-    participant App
-    participant API as /api/defindex/deposit
-    participant SDK as DeFindex SDK
-    participant Pollar
-    participant Stellar
-    U->>App: Abonar $500 a bóveda CETES
-    App->>API: POST {caller, amount, planId}
-    API->>SDK: depositToVault(vault, params, network)
-    SDK-->>API: XDR sin firmar
-    API-->>App: {xdr}
-    App->>Pollar: signAndSubmitTx(xdr)
-    Pollar->>Stellar: tx firmada y enviada
-    Stellar-->>App: tx confirmada
-    App->>SB: persistir saldo + updatedAt (money timer)
-```
-
-### Retiro de bóveda
-
-```mermaid
-sequenceDiagram
-    actor U as Usuario
-    participant App
-    participant API as /api/defindex/withdraw
-    participant SDK as DeFindex SDK
-    participant Pollar
-    participant Stellar
-    U->>App: Retirar $200
-    App->>API: POST {caller, amount, planId}
-    API->>SDK: withdrawFromVault(vault, params, network)
-    SDK-->>API: XDR sin firmar
-    API-->>App: {xdr}
-    App->>Pollar: signAndSubmitTx(xdr)
-    Pollar->>Stellar: tx firmada
-    Stellar-->>App: confirmación
-    App->>SB: actualizar saldo
-```
-
-### KYC (Etherfuse)
-
-```mermaid
-sequenceDiagram
-    actor U as Usuario
-    participant App
-    participant API as /api/seyf/kyc/*
-    participant Etherfuse
-    U->>App: Verificar identidad
-    App->>API: POST /submit {nombre, CURP, INE, selfie}
-    API->>Etherfuse: crear customer + subir docs
-    Etherfuse-->>API: KYC en proceso
-    API-->>App: status: pending
-    Note over U,Etherfuse: Etherfuse verifica (async)
-    Etherfuse-->>API: webhook: approved
-    App-->>U: ✓ Cuenta verificada
-```
-
----
-
-## Estrategias DeFindex
-
-| Estrategia | Plan | Vault (testnet) | Asset | APY ref. | Riesgo |
-|------------|------|-----------------|-------|----------|--------|
-| **CETES** | Conservador | `CBIS5TEM...NLF2P` | CETES (7 dec) | ~10.5% | Bajo |
-| **USDC** | Moderado | `CBMVK2JK...DWHN` | USDC (7 dec) | ~4.5% | Bajo |
-| **XLM** | Balanceado | `CCLV4H7W...GFSF6` | XLM (7 dec) | ~2.8% | Medio |
-
-Contratos de estrategia (Blend):
-- CETES: `CCP4RBDWPRNO2LWO23XFU4BBLGA73J5N3BK7EHRJUHVN33YEMMFB2MBE`
-- USDC: `CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY`
-- XLM: `CDVLOSPJPQOTB6ZCWO5VSGTOLGMKTXSFWYTUP572GTPNOWX4F76X3HPM`
-
-Factory DeFindex: `CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32`
-
----
-
-## API (endpoints)
-
-### `/api/defindex/*` — Bóvedas de rendimiento (DeFindex SDK, server-side)
-
-| Método | Ruta | Función |
-|:------:|------|---------|
-| `POST` | `/api/defindex/deposit` | Construye XDR de depósito |
-| `POST` | `/api/defindex/withdraw` | Construye XDR de retiro |
-| `GET` | `/api/defindex/balance` | Saldo del usuario en vault |
-| `GET` | `/api/defindex/vault-info` | Info de la vault (APY, TVL) |
-| `GET` | `/api/defindex/strategies` | Estrategias disponibles con APY en vivo |
-| `GET` | `/api/defindex/positions` | Posiciones on-chain del usuario |
-| `POST` | `/api/defindex/prepare` | Re-simula y prepara XDR Soroban |
-
-### `/api/seyf/*` — KYC, ramp y Stellar (Etherfuse + Pollar)
-
-| Método | Ruta | Función |
-|:------:|------|---------|
-| `POST` | `/api/seyf/kyc/submit` | Enviar datos de identidad |
-| `POST` | `/api/seyf/kyc/documents` | Subir INE + selfie |
-| `POST` | `/api/seyf/kyc/agreements` | Aceptar términos |
-| `GET` | `/api/seyf/kyc/status` | Estado de verificación |
-| `POST` | `/api/seyf/stellar-fund` | Fondear wallet testnet (Friendbot) |
-| `GET` | `/api/seyf/etherfuse/readiness` | Preparación para on-ramp |
-| `POST` | `/api/seyf/etherfuse/order/onramp` | Crear orden de compra |
-| `GET` | `/api/seyf/etherfuse/quote/onramp` | Cotización SPEI→asset |
-
-### `/api/db/*` — Persistencia (Supabase)
-
-| Método | Ruta | Función |
-|:------:|------|---------|
-| `GET/POST` | `/api/db/profile` | Perfil del usuario |
-| `GET/POST/DELETE` | `/api/db/vaults` | Bóvedas de ahorro |
-| `GET/POST` | `/api/db/conversions` | Conversiones FX |
-| `GET/POST` | `/api/db/limits` | Límites mensuales |
-
-### `/api/sdex/*` — Conversión XLM↔USDC (Stellar DEX / Horizon)
-
-| Método | Ruta | Función |
-|:------:|------|---------|
-| `POST` | `/api/sdex/quote` | Cotiza path payment en SDEX |
-| `POST` | `/api/sdex/build` | Construye XDR sin firmar |
-| `POST` | `/api/sdex/send` | Envía XDR firmado a Horizon |
-
-### `/api/convert` — Conversión FX (Bitso, pooled+ledger)
-
-| Método | Ruta | Función |
-|:------:|------|---------|
-| `POST` | `/api/convert` | Orden de mercado MXN ↔ divisa |
-
----
-
-## Variables de entorno
-
-| Variable | Lado | Descripción |
-|----------|:----:|-------------|
-| `NEXT_PUBLIC_STELLAR_VAULTS` | cliente | `true` para activar el riel Stellar/DeFindex |
-| `DEFINDEX_API_KEY` | server | API key del SDK DeFindex (`sk_...`) |
-| `DEFINDEX_BASE_URL` | server | Default `https://api.defindex.io` |
-| `NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS` | cliente | Vault principal (CETES) |
-| `NEXT_PUBLIC_POLLAR_API_KEY` | cliente | Publishable key de Pollar |
-| `NEXT_PUBLIC_POLLAR_STELLAR_NETWORK` | cliente | `testnet` o `pubnet` |
-| `ETHERFUSE_API_KEY` | server | API key de Etherfuse |
-| `ETHERFUSE_API_BASE_URL` | server | URL base Etherfuse |
-| `NEXT_PUBLIC_PRIVY_APP_ID` | cliente | App ID de Privy (login) |
-| `SUPABASE_URL` | server | URL del proyecto Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | server | Service role key |
-| `NEXT_PUBLIC_USE_SUPABASE` | cliente | `true` para persistencia real |
-| `BITSO_APIKEY` | server | API key de Bitso (FX) |
-| `BITSO_SECRET_APIKEY` | server | Secret de Bitso |
-
----
-
-## Arranque
+## Correrlo
 
 ```bash
-cp .env.example .env.local    # Completar las keys
 npm install
-npm run dev                   # http://localhost:3000
+cp .env.example .env.local      # llave de Pollar, red y RPC de Stellar, contrato y vault, Supabase (opcional)
+npm run dev                     # http://localhost:3000/app
+
+cd soroban && cargo test --locked    # 17 pruebas del contrato
+stellar contract build --locked      # wasm para desplegar (Stellar CLI 28.1)
 ```
 
-**Requisitos para testnet:**
-1. API key de DeFindex (crear en `api.defindex.io`)
-2. API key de Pollar (crear en `dashboard.pollar.xyz`, modo testnet)
-3. Wallet fondeada con el asset de la vault (USDC/CETES en Stellar testnet)
-4. App de Privy configurada con Email como método de login
+Para desarrollar usa testnet: los flujos con firma no se prueban en mainnet. Sin Supabase la app
+usa localStorage. El esquema de la base está en [`database/schema.sql`](database/schema.sql).
 
----
+## Seguridad y límites conocidos
 
-## Estructura del proyecto
+- `seyf_advance` **no está auditado**. Mainnet corre con topes bajos, una pausa que nunca bloquea
+  `repay` ni `settle`, y sin forma de actualizar el contrato.
+- El vault (Meru) es de un tercero y una sola llave puede actualizarlo. Siguiente paso: un vault
+  DeFindex propio y no actualizable, bajo una multisig de SEYF.
+- El sponsor solo paga, para las cuentas de su lista, estas operaciones: crear la cuenta, la
+  trustline de USDC, envíos de USDC y llamadas al contrato del adelanto, al vault USDC y al SAC de
+  USDC. El `resourceFee` tiene tope y sus rutas exigen sesión SEP-10 y rate limit.
+- Los secretos viven solo en el servidor. La llave admin vive en el almacén seguro del sistema
+  operativo y nunca toca un servidor.
 
-```
-src/
-  app/
-    api/
-      defindex/          # 7 endpoints (DeFindex SDK)
-      seyf/              # KYC + ramp + stellar-fund
-      db/                # Persistencia Supabase
-      convert/           # FX via Bitso
-      juno/              # On-ramp SPEI (legacy)
-  components/
-    app/
-      SeyfApp.tsx        # Shell + router + tabbar
-      VaultCarousel.tsx  # Carrusel de bóvedas
-      StellarConnectGate.tsx  # Gate OTP para firmar
-      screens/           # core · invest · kyc · account
-      modals/            # Deposit · Redeem · Send
-    landing/             # Landing portada
-    providers/
-      SeyfPollarProvider.tsx  # Pollar SDK wrapper
-  hooks/
-    useStellarVaults.ts       # Bóvedas Stellar (principal)
-    useDefindexStrategies.ts  # APY en vivo
-    useDefindexPositions.ts   # Posiciones on-chain
-    useKycStatus.ts           # Estado KYC
-  lib/
-    defindex/            # SDK client, catalog, vaults config
-    seyf/                # Guards, KYC, ramp, wallet Pollar
-    pollar/              # Session, client-api, sign
-    etherfuse/           # KYC, orders, webhook
-    bitso/               # FX orders
-    supabase/            # DB helpers
-    store.ts             # Capa storage (Supabase ↔ localStorage)
-```
-
----
-
-## Seguridad
-
-- **API keys en servidor** — DeFindex, Etherfuse, Bitso, Supabase service_role nunca expuestas al cliente.
-- **Firma del usuario** — Cada transacción Stellar requiere OTP o passkey vía Pollar.
-- **Idempotencia** — Conversiones FX y órdenes de ramp con key única.
-- **Webhook verificado** — Etherfuse webhooks con validación de firma.
-- **Rate limiting** — Protección contra abuso en endpoints sensibles (Supabase-backed).
-- **Sin seed phrase** — Las llaves las gestiona Pollar (passkeys del dispositivo).
-
----
+Detalles: [docs/contracts.md § Known limits](docs/contracts.md#known-limits-of-the-beta).
 
 ## Riesgos de la beta en mainnet
 
@@ -398,30 +199,35 @@ riesgos que no controlamos. Los siguientes datos se leyeron de la cadena el
 | **El APY puede bajar** | Meru rindió ~5.05 % neto en 7 días (comisión del vault de 12.14 %). Si no hay préstamos nuevos, el rendimiento cae a medida que se pagan los actuales. | `apy_bps` = 50 (0.5 %), muy por debajo de lo medido. El admin lo ajusta con `set_params`. |
 | **`seyf_advance` sin auditoría** | Contrato propio, sin `upgrade`. | Pausa disponible. `repay` funciona también en pausa. Cualquiera puede llamar `settle`. |
 
-**Siguiente paso:** un vault propio de DeFindex no actualizable (`upgradable = false`),
-con roles bajo multisig de SEYF y estrategias elegidas por nosotros.
+La lista de permitidos de esta tabla es la del contrato; la del sponsor es aparte (ver
+[Pruébalo](#en-mainnet-pruebas)).
 
----
+## Qué sigue (SCF)
 
-## Roadmap
+Meta: el SCF Build Award, **Integration Track**
+([detalles y requisitos, en inglés](docs/hackmeridian-2026.md#2-scf-eligibility)).
 
-| Prioridad | Feature | Detalle |
-|:---------:|---------|---------|
-| 🟢 | **Mainnet (beta)** | `seyf_advance` en mainnet sobre el vault Meru, con topes bajos ([riesgos](#riesgos-de-la-beta-en-mainnet)) |
-| 🔴 | **Vault propio** | Vault DeFindex no actualizable con roles bajo multisig de SEYF, en lugar de Meru |
-| 🔴 | **Mainnet completo** | Pollar mainnet abierto, Etherfuse producción |
-| 🟢 | **SDEX** | XLM↔USDC vía Stellar DEX (path payments) — activo |
-| 🟡 | **Revenue** | Spread en FX + performance fee en vaults (fee_receiver DeFindex) |
-| 🟡 | **On-ramp directo** | SPEI → vault en un paso (Dynerox → Stellar → DeFindex deposit) |
-| 🟡 | **Blend lending** | Adelanto de liquidez 0% sobre la posición en vault (Blend protocol) |
-| 🟢 | **Auditoría** | Smart contract audit antes de mainnet con fondos reales |
-| 🟢 | **Multi-país** | Expansión a Colombia / Argentina |
+| Tramo | Entregable |
+| --- | --- |
+| 1 | Vault USDC de DeFindex propio y no actualizable (roles en multisig), `cargo scout-audit` + modelo de amenazas STRIDE para `seyf_advance` (requisitos del Audit Bank del SCF) |
+| 2 | Rampa MXN por SPEI (Etherfuse, ya integrada en testnet) y CETES tokenizados |
+| 3 | Subir los topes después de la auditoría, lanzamiento público en México, métrica on-chain: NAV en USDC del vault + volumen de adelantos |
 
----
+## Declaración de uso de IA
 
-<div align="center">
-<br/>
+HackMeridian permite desarrollo asistido por IA y el SCF pide declararlo por completo. Partes del
+código, de las pruebas del contrato y de esta documentación se escribieron con un asistente de
+programación con IA (Claude Code), y el equipo las revisó. Cada transacción de mainnet enlazada
+aquí la firmó el equipo y se puede verificar en stellar.expert.
 
-Construido sobre **Stellar** · DeFindex · SDEX · Etherfuse · Pollar · Supabase
+## Equipo
 
-</div>
+Seyfert Labs. Construido en Lisboa durante HackMeridian 2026 sobre la app SEYF que ya existía. Qué
+cambió durante el evento: [docs/hackmeridian-2026.md](docs/hackmeridian-2026.md#built-during-the-event)
+(inglés).
+
+**Versión anterior.** Antes de Stellar, SEYF funcionó sobre Arbitrum con MXNB, Privy y contratos
+de Foundry, solo con fondos de prueba. Ese riel ya no opera. Los contratos de Foundry salieron del
+árbol en [#68](https://github.com/Seyfert-Labs/SEYF-P/pull/68) y siguen consultables en el commit
+[`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts). El código EVM que aún
+queda se retira por partes y no se usa en producción.
