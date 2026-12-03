@@ -121,14 +121,11 @@ export function getEtherfuseConfig(): EtherfuseConfig {
   const webhookSecret: string | null = webhookSecretRaw || null;
 
   // --- SEYF_ALLOW_ETHERFUSE_RAMP: must be "true" in production ---
-  const allowRampRaw =
-    process.env.SEYF_ALLOW_ETHERFUSE_RAMP?.trim() ??
-    process.env.SEYF_ALLOW_ETHERFUSE_RAMP?.trim();
-  const allowRamp = allowRampRaw === "true";
+  const allowRamp = process.env.SEYF_ALLOW_ETHERFUSE_RAMP?.trim() === "true";
 
   if (strictProd && !allowRamp) {
     errors.push(
-      'SEYF_ALLOW_ETHERFUSE_RAMP (o SEYF_ALLOW_ETHERFUSE_RAMP): must be "true" to enable ramp routes in production.',
+      'SEYF_ALLOW_ETHERFUSE_RAMP: must be "true" to enable ramp routes in production.',
     );
   }
 
