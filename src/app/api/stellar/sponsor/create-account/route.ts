@@ -5,7 +5,7 @@ import {
   buildSponsoredAccountCreation,
 } from '@/lib/stellar/sponsor'
 import { requireSession } from '@/lib/stellar/db-auth'
-import { rateLimitResponse } from '@/lib/seyf/guards'
+import { sponsorRateLimitResponse } from '@/lib/seyf/guards'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -20,7 +20,7 @@ const noStore = { 'Cache-Control': 'no-store' }
  * `{ exists: true }` sin XDR. Solo cuentas de la beta (`SEYF_BETA_ALLOWLIST`).
  */
 export async function POST(request: Request) {
-  const limited = await rateLimitResponse(request, 'sponsor/create-account', {
+  const limited = await sponsorRateLimitResponse(request, 'sponsor/create-account', {
     limit: 5,
     windowSec: 3600,
   })

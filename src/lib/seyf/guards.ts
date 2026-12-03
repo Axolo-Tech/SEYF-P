@@ -11,6 +11,7 @@ import {
   tryAcquireOnrampLock,
   upsertAdvanceSessionRow,
 } from '@/lib/supabase/db'
+import { stellarWalletNetworkFromEnv } from '@/lib/seyf/stellar-wallet-network'
 
 // ─── 1. Rate Limiter ────────────────────────────────────────────────────────
 
@@ -18,11 +19,14 @@ export type RateLimitConfig = {
   key: string
   limit: number
   windowSec: number
+  /** Si no se puede contar la petición, rechazarla en lugar de dejarla pasar. */
+  failClosed?: boolean
 }
 
 export type RateLimitResult =
   | { allowed: true; remaining: number }
   | { allowed: false; retryAfterSec: number }
+  | { allowed: false; uncounted: true }
 
 export async function checkRateLimit(cfg: RateLimitConfig): Promise<RateLimitResult> {
   try {
@@ -35,15 +39,34 @@ export async function checkRateLimit(cfg: RateLimitConfig): Promise<RateLimitRes
       return { allowed: false, retryAfterSec }
     }
     return { allowed: true, remaining: Math.max(0, cfg.limit - hits) }
-  } catch {
+  } catch (e) {
+    if (cfg.failClosed) {
+      console.error('[rate-limit] petición rechazada, no se pudo contar:', e instanceof Error ? e.message : e)
+      return { allowed: false, uncounted: true }
+    }
     return { allowed: true, remaining: 1 }
   }
+}
+
+/**
+ * Rate limit de las rutas que gastan el XLM del sponsor. En mainnet falla
+ * cerrado: sin contador (Supabase caído o sin configurar) no se patrocina nada.
+ */
+export function sponsorRateLimitResponse(
+  request: Request,
+  endpoint: string,
+  opts: { limit: number; windowSec: number },
+): Promise<NextResponse | null> {
+  return rateLimitResponse(request, endpoint, {
+    ...opts,
+    failClosed: stellarWalletNetworkFromEnv() === 'mainnet',
+  })
 }
 
 export async function rateLimitResponse(
   request: Request,
   endpoint: string,
-  opts: { limit: number; windowSec: number },
+  opts: { limit: number; windowSec: number; failClosed?: boolean },
 ): Promise<NextResponse | null> {
   const ip =
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
@@ -53,7 +76,14 @@ export async function rateLimitResponse(
     key: `${ip}:${endpoint}`,
     limit: opts.limit,
     windowSec: opts.windowSec,
+    failClosed: opts.failClosed,
   })
+  if (!result.allowed && 'uncounted' in result) {
+    return NextResponse.json(
+      { error: 'No pudimos procesar la operación y no se envió nada. Intenta de nuevo en unos minutos.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } },
+    )
+  }
   if (!result.allowed) {
     return NextResponse.json(
       {
