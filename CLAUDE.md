@@ -155,6 +155,7 @@ Etherfuse y los rieles heredados tienen sus propias variables (`ETHERFUSE_*`,
 ```bash
 npm run dev             # http://localhost:3000/app
 npm run build           # typecheck + build (gate de CI)
+npm test                # Vitest: suites de src/lib/etherfuse/__tests__
 npm run lint            # ESLint; en CI es informativo por deuda heredada
 npm run check:mainnet   # verifica la configuración de mainnet
 
@@ -162,10 +163,7 @@ cd soroban && cargo test --locked    # 17 pruebas del contrato
 stellar contract build --locked      # wasm (Stellar CLI 28.1)
 ```
 
-No hay script de pruebas JS todavía: las suites de `src/lib/etherfuse/__tests__/`
-importan Vitest, que no está instalado.
-
-CI: `.github/workflows/ci.yml` (build y lint), `contracts.yml` (pruebas y wasm
+CI: `.github/workflows/ci.yml` (pruebas, build y lint), `contracts.yml` (pruebas y wasm
 del contrato) y `keeper.yml` (cron del keeper).
 
 Despliegue: hoy en Vercel; la migración a Railway está preparada en

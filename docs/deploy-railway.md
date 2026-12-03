@@ -51,7 +51,7 @@ configuración vive en el panel y se documenta aquí.
 | Ajuste | Valor | Por qué |
 |---|---|---|
 | Builder | Railpack (por defecto) | Detecta Node y npm por `package-lock.json` |
-| Variable `RAILPACK_NODE_VERSION` | `22` | Railpack lee `engines.node` (`>=20.0.0`) antes que `.nvmrc`. CI usa 22 |
+| Variable `RAILPACK_NODE_VERSION` | `22` | Railpack lee `engines.node` (`>=22.13.0`) antes que `.nvmrc`. CI usa 22 |
 | Start command | vacío (usa `npm start`) | `next start` en `PORT` |
 | Healthcheck path | `/.well-known/stellar.toml` | 2xx estático; además comprueba que SEP-1 se sirve |
 | Región | US East (Virginia) | La más cercana a México de las cuatro disponibles |

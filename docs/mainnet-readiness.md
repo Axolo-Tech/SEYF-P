@@ -86,7 +86,7 @@ Los secretos van en **Vercel env** (Production), nunca en el repo.
 - [ ] Float del sponsor **fondeado** + monitoreo de saldo + alerta
 - [ ] Runbook de incidentes (pausa, agotamiento del sponsor, caída de RPC)
 - [x] CI: `build` (typecheck + compile) como gate en cada push/PR (`.github/workflows/ci.yml`) — verde hoy
-- [ ] Lint en verde: hay ~1955 errores heredados (React 19 / `react-hooks`); en CI es informativo hasta saldarlos
+- [ ] Lint en verde: quedan 19 errores heredados al 3-dic-2026 (todos de `react-hooks`); en CI es informativo hasta saldarlos
 - [ ] Tests de flujos críticos (swap, deposit vault, sponsor create-account)
 
 ## 6. Identidad EVM ↔ Stellar
