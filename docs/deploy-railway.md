@@ -88,8 +88,8 @@ Railway no copia variables sealed a los entornos de PR.
   ejemplo (`src/demo/pollar-react.tsx`). Es solo para grabar videos en local.
 - No copies variables de Juno, Bitso Business, Dynerox ni Privy. Esos rieles
   están retirados; el código que queda responde 404 en producción (`src/proxy.ts`).
-- `.env.example` es la plantilla; su alineación con el código es el PR 4A del
-  plan de limpieza.
+- `.env.example` es la plantilla de todas las variables. Antes del primer
+  despliegue, revisa el juego de producción con `npm run check:mainnet`.
 
 **Staging (testnet), recomendado para probar PRs.** Crea un entorno persistente
 `staging` con `NEXT_PUBLIC_STELLAR_NETWORK=testnet`, `SEYF_DEPLOY_ENV=preview`,

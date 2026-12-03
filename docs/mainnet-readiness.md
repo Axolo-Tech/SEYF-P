@@ -4,7 +4,7 @@ Camino a producción con Stellar como **rail único** (se jubila el riel
 Arbitrum/MXNB/Privy/Juno), y alineación con **InstaWards** y la **SCF**.
 
 > Verificador automático: `npm run check:mainnet`
-> (con `NEXT_PUBLIC_STELLAR_NETWORK=mainnet` y tus secretos en `.env.local`).
+> (lee el entorno y `.env.local`; falla si la red no es mainnet en todas las variables).
 
 ---
 
@@ -37,20 +37,21 @@ Todo resuelve testnet por defecto. Para mainnet pon `NEXT_PUBLIC_STELLAR_NETWORK
 | `SEP10_SERVER_SECRET` | `S…` — llave que firma challenges SEP-10 |
 | `SEYF_AUTH_JWT_SECRET` | secreto JWT de sesión (≥32 chars) |
 | `SEP10_HOME_DOMAIN` | dominio del challenge |
-| `STELLAR_USDC_ISSUER` | `G…` — emisor USDC mainnet (Circle) |
-| `DEFINDEX_API_KEY` | API key DeFindex |
-| `NEXT_PUBLIC_DEFINDEX_VAULT_XLM` | `C…` — vault XLM **mainnet** |
-| `NEXT_PUBLIC_DEFINDEX_VAULT_CETES` | `C…` — vault CETES **mainnet** |
+| `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` | llave publicable de la app Pollar de mainnet |
 | `NEXT_PUBLIC_DEFINDEX_VAULT_USDC` | `C…` — vault USDC **mainnet** |
-| `SOROSWAP_API_KEY` | `sk_…` — API key Soroswap |
-| `NEXT_PUBLIC_POLLAR_API_KEY` | API key Pollar |
+| `NEXT_PUBLIC_STELLAR_ADVANCE_CONTRACT` | `C…` — `seyf_advance` **mainnet** |
+| `STELLAR_SPONSOR_SECRET` | `S…` — llave patrocinadora, **fondeada con XLM real** |
+| `SEYF_BETA_ALLOWLIST` | cuentas `G…` que patrocina el sponsor, o `*` para cualquiera |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | obligatorias con `SEYF_BETA_ALLOWLIST=*`: ahí vive el rate limit del sponsor |
 
 ### Recomendado
 
 | Variable | Qué es |
 |---|---|
-| `STELLAR_SPONSOR_SECRET` | `S…` — llave patrocinadora, **fondeada con XLM real** |
+| `DEFINDEX_API_KEY` | API key DeFindex (abonos y retiros desde `/app`) |
 | `STELLAR_SPONSOR_MAX_FEE` | tope de comisión del sponsor (stroops) |
+| `STELLAR_SPONSOR_MAX_RESOURCE_FEE` | tope del `resourceFee` de Soroban (stroops) |
+| `SOROSWAP_API_KEY` + `STELLAR_USDC_ISSUER` | agregador de cambios; sin ellas se usa el DEX de Stellar |
 | `NEXT_PUBLIC_HORIZON_URL` | Horizon de producción |
 | `NEXT_PUBLIC_SOROBAN_RPC_URL` | Soroban RPC de producción |
 
@@ -60,11 +61,9 @@ Los secretos van en **Vercel env** (Production), nunca en el repo.
 
 ## 3. Footguns detectados (revisar antes de mainnet)
 
-1. **DeFindex cae a vaults de *testnet* en silencio.** `src/lib/defindex/catalog.ts`
-   usa como fallback las direcciones de vault de paltalabs **testnet** si los env
-   `NEXT_PUBLIC_DEFINDEX_VAULT_*` no están puestos. Con la red en mainnet eso
-   apuntaría a contratos de testnet. → `check:mainnet` lo marca como bloqueante.
-   *Pendiente de código:* gatear el fallback detrás de "solo testnet".
+1. **Vaults de testnet con la red en mainnet.** `src/lib/defindex/catalog.ts` solo usa
+   las direcciones de testnet por defecto cuando la red es testnet. ✅ Si alguna quedó
+   copiada en las variables, `check:mainnet` la marca como bloqueante.
 2. **USDC issuer.** `src/lib/soroswap/client.ts` ya lanza si falta en mainnet, pero
    el issuer de testnet no debe filtrarse. → cubierto por `check:mainnet`.
 3. **Passphrase del challenge SEP-10.** El cliente ahora **valida

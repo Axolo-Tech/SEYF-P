@@ -188,7 +188,7 @@ Si SEYF no dispersa, no aplica.
 
 ## Configuración
 
-Ver el bloque *Ecosistema Stellar* en `.env.example`. Mínimo para que las rutas
+Ver la sección *Servidor* de `.env.example`. Mínimo para que las rutas
 de datos respondan:
 
 ```bash
