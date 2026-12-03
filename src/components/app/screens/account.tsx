@@ -7,11 +7,8 @@ import { SubHeader, TxnRow, AvatarButton } from "../shared";
 import { CARD_TXNS, FMT } from "../data";
 import type { Go } from "../nav";
 import { useWallet } from "@/components/wallet/WalletContext";
-import { ClabeCard } from "../ClabeCard";
 import { StellarAccountCard } from "../StellarAccountCard";
 import { useUserBanks } from "@/hooks/useUserBanks";
-import { AddBankModal } from "../modals/AddBankModal";
-import { Portal } from "../Portal";
 import { useKycStatus } from "@/hooks/useKycStatus";
 import { RiskProfileSection } from "../RiskQuiz";
 import { useSeyfStellarWallet } from "@/lib/seyf/use-seyf-stellar-wallet";
@@ -167,8 +164,7 @@ export function ScreenProfile({ go }: { go: Go }) {
   const kyc = useKycStatus();
   // Sin correo en la sesión no se inventa uno: se muestra un texto neutro.
   const email = wallet.email || "Cuenta SEYF";
-  const { list: banks, remove: removeBank, reload: reloadBanks } = useUserBanks(wallet.address);
-  const [showAddBank, setShowAddBank] = useState(false);
+  const { list: banks, remove: removeBank } = useUserBanks(wallet.address);
 
   return (
     <div className="screen screen-enter">
@@ -226,15 +222,8 @@ export function ScreenProfile({ go }: { go: Go }) {
         {/* Perfil de ahorrador (movido aquí desde el Home). */}
         <RiskProfileSection go={go} />
 
-        {/* Bono de bienvenida y CLABE: viven en la rampa SPEI (aún no en mainnet). */}
+        {/* Bono de bienvenida: vive en la rampa SPEI (aún no en mainnet). */}
         {SPEI_ENABLED && <WelcomeBonus />}
-
-        {SPEI_ENABLED && wallet.enabled && wallet.authenticated && (
-          <>
-            <p className="eyebrow" style={{ margin: "26px 0 12px" }}>Cuenta de depósito (SPEI)</p>
-            <ClabeCard />
-          </>
-        )}
 
         {/* ── Cuenta digital Stellar (dirección pública) ── */}
         {stellar.enabled && stellar.authenticated && (
@@ -247,7 +236,7 @@ export function ScreenProfile({ go }: { go: Go }) {
           </>
         )}
 
-        {/* ── Cuentas bancarias (CLABE de retiro/liquidez) ── */}
+        {/* ── Cuentas bancarias guardadas antes (solo consulta y borrado) ── */}
         {!SPEI_ENABLED ? (
           <>
             <p className="eyebrow" style={{ margin: "26px 0 12px" }}>Cuentas bancarias</p>
@@ -258,65 +247,40 @@ export function ScreenProfile({ go }: { go: Go }) {
               </p>
             </div>
           </>
-        ) : (<>
+        ) : banks.length > 0 && (<>
         <p className="eyebrow" style={{ margin: "26px 0 12px" }}>Cuentas bancarias</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {banks.length === 0 ? (
-            <div className="card" style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {banks.map((b) => (
+            <div key={b.id} className="card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{
                 width: 44, height: 44, borderRadius: 13, flexShrink: 0,
-                background: "var(--surface-2)", border: "1px solid var(--line)",
+                background: "var(--accent-soft)", color: "var(--accent)",
                 display: "flex", alignItems: "center", justifyContent: "center",
               }}>
-                <Icon name="bank" size={22} color="var(--txt-muted)" />
+                <Icon name="bank" size={22} />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontWeight: 700, fontSize: 14 }}>Sin cuentas registradas</p>
-                <p style={{ margin: "3px 0 0", fontSize: 12, color: "var(--txt-muted)", lineHeight: 1.4 }}>
-                  Agrega tu CLABE para recibir adelantos de liquidez vía SPEI.
+                <p style={{ margin: 0, fontWeight: 800, fontSize: 14 }}>{b.tag}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--txt-muted)" }}>
+                  {b.recipient_legal_name}
+                </p>
+                <p className="num" style={{ margin: "2px 0 0", fontSize: 12, color: "var(--txt-dim)" }}>
+                  {maskClabe(b.clabe)}
                 </p>
               </div>
-            </div>
-          ) : (
-            banks.map((b) => (
-              <div key={b.id} className="card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{
-                  width: 44, height: 44, borderRadius: 13, flexShrink: 0,
-                  background: "var(--accent-soft)", color: "var(--accent)",
+              <button
+                style={{
+                  background: "none", border: "none", cursor: "pointer",
+                  padding: 8, color: "var(--txt-dim)",
                   display: "flex", alignItems: "center", justifyContent: "center",
-                }}>
-                  <Icon name="bank" size={22} />
-                </span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ margin: 0, fontWeight: 800, fontSize: 14 }}>{b.tag}</p>
-                  <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--txt-muted)" }}>
-                    {b.recipient_legal_name}
-                  </p>
-                  <p className="num" style={{ margin: "2px 0 0", fontSize: 12, color: "var(--txt-dim)" }}>
-                    {maskClabe(b.clabe)}
-                  </p>
-                </div>
-                <button
-                  style={{
-                    background: "none", border: "none", cursor: "pointer",
-                    padding: 8, color: "var(--txt-dim)",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                  }}
-                  onClick={() => removeBank(b.id)}
-                  aria-label="Eliminar cuenta"
-                >
-                  <Icon name="trash" size={18} />
-                </button>
-              </div>
-            ))
-          )}
-          <button
-            className="btn btn-ghost"
-            style={{ marginTop: 2 }}
-            onClick={() => setShowAddBank(true)}
-          >
-            <Icon name="plus" size={18} /> Agregar cuenta bancaria
-          </button>
+                }}
+                onClick={() => removeBank(b.id)}
+                aria-label="Eliminar cuenta"
+              >
+                <Icon name="trash" size={18} />
+              </button>
+            </div>
+          ))}
         </div>
         </>)}
 
@@ -357,14 +321,6 @@ export function ScreenProfile({ go }: { go: Go }) {
         </div>
       </div>
       <div className="scroll-bottom" />
-      {showAddBank && (
-        <Portal>
-          <AddBankModal
-            onClose={() => setShowAddBank(false)}
-            onAdded={() => { void reloadBanks(); setShowAddBank(false); }}
-          />
-        </Portal>
-      )}
     </div>
   );
 }

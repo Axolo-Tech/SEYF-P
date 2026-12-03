@@ -116,14 +116,13 @@ envía → resultado final.
 ## Código heredado EVM: no construir encima
 
 La versión anterior (Arbitrum, MXNB, Privy, Juno/Bitso Business, Dynerox) ya no
-opera y solo usó fondos de prueba. Sigue en el árbol mientras se retira por
-partes. No le agregues funciones ni la tomes como referencia de arquitectura.
+opera y solo usó fondos de prueba. Se retira por partes (Juno ya salió). No le
+agregues funciones ni la tomes como referencia de arquitectura.
 
-- `src/app/api/{juno,bitso,dynerox,convert,treasury}`: `src/proxy.ts` responde
+- `src/app/api/{bitso,dynerox,treasury}`: `src/proxy.ts` responde
   404 en producción salvo con `SEYF_LEGACY_RAILS_ENABLED=true`.
-- `src/lib/{juno,bitso,dynerox}`, `src/lib/chain.ts` (Arbitrum),
-  `src/services/junoService.ts`, `src/types/{juno,dynerox}.ts`, `src/hooks/useJuno.ts`,
-  `src/hooks/useOnchain.ts` y `src/components/wallet/PrivyBridge.tsx`.
+- `src/lib/{bitso,dynerox}`, `src/lib/chain.ts` (Arbitrum),
+  `src/types/dynerox.ts`, `src/hooks/useOnchain.ts` y `src/components/wallet/PrivyBridge.tsx`.
 - Los contratos de Foundry (`contracts/`) salieron del árbol en #68; siguen
   consultables en el commit `0574001` (`git show 0574001:contracts/README.md`).
 - `WalletContext` conserva nombres de la etapa EVM (`sendMXNB`, `smartAddress`,
@@ -148,7 +147,7 @@ Plantilla: `.env.example`. Nombres que lee el código Stellar:
 | Banderas | `NEXT_PUBLIC_SPEI_ENABLED`, `SEYF_LEGACY_RAILS_ENABLED` |
 
 Etherfuse y los rieles heredados tienen sus propias variables (`ETHERFUSE_*`,
-`BITSO_*`, `JUNO_*`, `DYNEROX_*`); búscalas en su módulo.
+`BITSO_*`, `DYNEROX_*`); búscalas en su módulo.
 
 ## Comandos
 

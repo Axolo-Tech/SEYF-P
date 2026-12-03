@@ -36,13 +36,13 @@ SUPABASE_SERVICE_ROLE_KEY=<service_role_key>          # NUNCA en el cliente
 | Tabla | Guarda | Clave | Usada por |
 |---|---|---|---|
 | `profiles` | Perfil del usuario (cuenta Stellar, email, nombre, teléfono, perfil de riesgo; `privy_did` y `embedded_wallet_address` son heredados y `getProfile()` aún los lee) | `wallet_address` | `lib/supabase/db.ts` · `/api/db/profile` |
-| `deposit_clabes` | CLABE única de depósito SPEI→MXNB por usuario | `clabe` | `/api/db/clabe` · `useUserClabe` |
+| `deposit_clabes` | Histórico: CLABE de depósito SPEI→MXNB por usuario | `clabe` | `/api/db/clabe` (sin consumidor en la app) |
 | `bank_accounts` | CLABEs bancarias destino para retiros/adelantos | `id` | `/api/db/banks` · `useUserBanks` |
 | `vaults` | Bóvedas de ahorro (nombre, meta, plan/estrategia DeFindex, último saldo leído on-chain y ancla del **money timer**) | `id` | `/api/db/vaults` · `lib/store.ts` |
 | `bonus_claims` | Bono de bienvenida reclamado (monto, tx) | `wallet_address` | `store.setBonus` · `/api/db/bonus` |
 | `transactions` | Movimientos on-chain (kind, monto, status, hash) | `id` (uuid) | `/api/db/*` · `usePendingTxns` |
-| `conversions` | Conversiones FX (Bitso): from/to, montos, idempotencia por `oid` | `id` | `/api/convert` · `useConversions` |
-| `monthly_limits` | Uso mensual de depósito/retiro por periodo | `(wallet_address, period)` | `useMonthlyLimits` |
+| `conversions` | Conversiones FX (Bitso): from/to, montos, idempotencia por `oid` | `id` | `useConversions` (solo lectura del historial) |
+| `monthly_limits` | Uso mensual de depósito/retiro por periodo | `(wallet_address, period)` | `/api/db/limits` (sin consumidor en la app) |
 | `kyc_state` | Snapshot del KYC Etherfuse (status, approvedAt, rechazo) | `(customer_id, wallet_public_key)` | `lib/seyf/kyc-state-store` · `/api/seyf/kyc/status` |
 | `onboarding_sessions` | Mapa wallet Stellar → `{customerId, bankAccountId}` de Etherfuse | `wallet_public_key` | `lib/seyf/onboarding-session-store` |
 | `kyc_agreements` | Aceptación de términos Etherfuse | `(customer_id, wallet_public_key)` | `lib/seyf/agreements-state-store` |

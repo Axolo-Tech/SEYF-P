@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 
 /**
- * Rieles heredados (Bitso, Juno, Dynerox): apagados en producción.
+ * Rieles heredados (Bitso, Dynerox): apagados en producción.
  *
  * SEYF es full Stellar y estas rutas operan con las llaves del negocio sin
- * sesión de usuario: cualquiera podría leer saldos, colocar órdenes o emitir
- * MXNB. El código se conserva para retomar la integración más adelante.
+ * sesión de usuario: cualquiera podría leer saldos o colocar órdenes. El código
+ * se retira un proveedor a la vez (Juno ya salió).
  *
  * Antes de poner SEYF_LEGACY_RAILS_ENABLED=true en producción, cada ruta debe
  * exigir sesión (`requireSession` / `requireDbAccess`): el interruptor solo
@@ -27,9 +27,7 @@ export function proxy() {
 export const config = {
   matcher: [
     '/api/bitso/:path*',
-    '/api/convert/:path*',
     '/api/dynerox/:path*',
-    '/api/juno/:path*',
     '/api/treasury/:path*',
   ],
 }

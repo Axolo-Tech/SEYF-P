@@ -1,8 +1,8 @@
 "use client";
 
 // Cuentas bancarias (CLABE destino) registradas por CADA usuario.
-// Persistidas en Supabase (con fallback local). Las cuentas se crean en Juno
-// (register-bank) y aquí guardamos cuáles pertenecen a este usuario.
+// Filas históricas en Supabase (con fallback local): se consultan y se borran.
+// El alta salió junto con Juno.
 import { useCallback, useEffect, useState } from "react";
 import { store, type StoreBank } from "@/lib/store";
 
@@ -23,15 +23,6 @@ export function useUserBanks(address?: string) {
     void reload();
   }, [reload]);
 
-  const add = useCallback(
-    (b: UserBank) => {
-      if (!address) return;
-      setList((prev) => [...prev.filter((x) => x.id !== b.id), b]);
-      void store.addBank(address, b);
-    },
-    [address],
-  );
-
   const remove = useCallback(
     (id: string) => {
       if (!address) return;
@@ -41,5 +32,5 @@ export function useUserBanks(address?: string) {
     [address],
   );
 
-  return { list, add, remove, reload };
+  return { list, remove, reload };
 }
