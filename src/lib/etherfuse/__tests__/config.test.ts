@@ -1,5 +1,5 @@
 // Feature: etherfuse-client-hardening
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as fc from "fast-check";
 import { getEtherfuseConfig, ETHERFUSE_ENV_MATRIX } from "../config";
 
@@ -87,7 +87,7 @@ describe("getEtherfuseConfig() — unit tests", () => {
   it("returns correct EtherfuseConfig shape when all required vars are present", () => {
     process.env.ETHERFUSE_API_KEY = "test-api-key";
     process.env.ETHERFUSE_API_BASE_URL = "https://api.example.com/";
-    process.env.NODE_ENV = "development";
+    vi.stubEnv("NODE_ENV", "development");
 
     const config = getEtherfuseConfig();
 
@@ -97,19 +97,20 @@ describe("getEtherfuseConfig() — unit tests", () => {
     expect(config.allowRamp).toBe(false);
   });
 
-  it("throws when ETHERFUSE_WEBHOOK_SECRET is missing in production (Req 1.4)", () => {
+  // En producción el secreto lo exige la ruta del webhook (responde 503), no la config.
+  it("no lanza si falta ETHERFUSE_WEBHOOK_SECRET en producción", () => {
     process.env.ETHERFUSE_API_KEY = "test-api-key";
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     process.env.VERCEL_ENV = "production";
     process.env.SEYF_ALLOW_ETHERFUSE_RAMP = "true";
     delete process.env.ETHERFUSE_WEBHOOK_SECRET;
 
-    expect(() => getEtherfuseConfig()).toThrow("ETHERFUSE_WEBHOOK_SECRET");
+    expect(getEtherfuseConfig().webhookSecret).toBeNull();
   });
 
   it("no exige ETHERFUSE_WEBHOOK_SECRET en Vercel preview aunque NODE_ENV sea production", () => {
     process.env.ETHERFUSE_API_KEY = "test-api-key";
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     process.env.VERCEL_ENV = "preview";
     delete process.env.ETHERFUSE_WEBHOOK_SECRET;
     process.env.SEYF_ALLOW_ETHERFUSE_RAMP = "false";
@@ -121,7 +122,7 @@ describe("getEtherfuseConfig() — unit tests", () => {
 
   it("SEYF_DEPLOY_ENV=preview (staging) no exige la rampa aunque NODE_ENV sea production", () => {
     process.env.ETHERFUSE_API_KEY = "test-api-key";
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     delete process.env.VERCEL_ENV;
     process.env.SEYF_DEPLOY_ENV = "preview";
     process.env.SEYF_ALLOW_ETHERFUSE_RAMP = "false";
@@ -132,7 +133,7 @@ describe("getEtherfuseConfig() — unit tests", () => {
 
   it("SEYF_DEPLOY_ENV gana sobre VERCEL_ENV", () => {
     process.env.ETHERFUSE_API_KEY = "test-api-key";
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     process.env.VERCEL_ENV = "preview";
     process.env.SEYF_DEPLOY_ENV = "production";
     process.env.SEYF_ALLOW_ETHERFUSE_RAMP = "false";
@@ -142,7 +143,7 @@ describe("getEtherfuseConfig() — unit tests", () => {
 
   it("sin SEYF_DEPLOY_ENV ni VERCEL_ENV, un build de producción es estricto", () => {
     process.env.ETHERFUSE_API_KEY = "test-api-key";
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     delete process.env.VERCEL_ENV;
     delete process.env.SEYF_DEPLOY_ENV;
     process.env.SEYF_ALLOW_ETHERFUSE_RAMP = "false";
@@ -152,7 +153,7 @@ describe("getEtherfuseConfig() — unit tests", () => {
 
   it("throws when SEYF_ALLOW_ETHERFUSE_RAMP is not 'true' in production (Req 1.5)", () => {
     process.env.ETHERFUSE_API_KEY = "test-api-key";
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     process.env.VERCEL_ENV = "production";
     process.env.ETHERFUSE_WEBHOOK_SECRET = "secret";
     process.env.SEYF_ALLOW_ETHERFUSE_RAMP = "false";
@@ -162,7 +163,7 @@ describe("getEtherfuseConfig() — unit tests", () => {
 
   it("uses default baseUrl when ETHERFUSE_API_BASE_URL is not set", () => {
     process.env.ETHERFUSE_API_KEY = "test-api-key";
-    process.env.NODE_ENV = "development";
+    vi.stubEnv("NODE_ENV", "development");
     delete process.env.ETHERFUSE_API_BASE_URL;
 
     const config = getEtherfuseConfig();
@@ -283,7 +284,6 @@ describe("getEtherfuseConfig() — property tests", () => {
         ETHERFUSE_API_BASE_URL: "http://not-https.com", // invalid: not https
         NODE_ENV: "production",
         SEYF_ALLOW_ETHERFUSE_RAMP: "false", // invalid in production
-        ETHERFUSE_WEBHOOK_SECRET: undefined, // invalid in production
       },
       () => {
         let threw = false;
@@ -298,7 +298,6 @@ describe("getEtherfuseConfig() — property tests", () => {
         // All failing variable names must appear in the single error message
         expect(errorMsg).toContain("ETHERFUSE_API_KEY");
         expect(errorMsg).toContain("ETHERFUSE_API_BASE_URL");
-        expect(errorMsg).toContain("ETHERFUSE_WEBHOOK_SECRET");
         expect(errorMsg).toContain("SEYF_ALLOW_ETHERFUSE_RAMP");
       },
     );
