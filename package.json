@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
     "check:mainnet": "node scripts/check-mainnet.mjs"
   },
   "dependencies": {
@@ -39,10 +40,12 @@
     "@types/three": "^0.180.0",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.6",
+    "fast-check": "4.11.0",
     "tailwindcss": "4.3.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.13.0"
   }
 }

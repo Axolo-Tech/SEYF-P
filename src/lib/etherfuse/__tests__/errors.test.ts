@@ -58,6 +58,14 @@ describe("mapEtherfuseHttpError() — unit tests", () => {
   });
 });
 
+describe("mapEtherfuseHttpError() — credenciales del proveedor", () => {
+  it.each([401, 403])("%i es un problema de SEYF con Etherfuse, no del usuario", (status) => {
+    const err = mapEtherfuseHttpError(status, "client error");
+    expect(err.code).toBe("provider_unavailable");
+    expect(err.statusCode).toBe(503);
+  });
+});
+
 describe("mapEtherfuseNetworkError() — unit tests", () => {
   it("maps AbortError to provider_unavailable with statusCode:504", () => {
     const abortError = new DOMException(
@@ -96,10 +104,10 @@ describe("mapEtherfuseHttpError() — property tests", () => {
 
   it(// Feature: etherfuse-client-hardening, Property 12: HTTP 4xx (not 429) maps to provider_rejected 400
   // Validates: Requirements 4.4
-  "P12: any 4xx status (except 429) maps to provider_rejected with statusCode 400", () => {
+  "P12: any 4xx status (except 401, 403 and 429) maps to provider_rejected with statusCode 400", () => {
     fc.assert(
       fc.property(
-        fc.integer({ min: 400, max: 499 }).filter((s) => s !== 429),
+        fc.integer({ min: 400, max: 499 }).filter((s) => ![401, 403, 429].includes(s)),
         (status) => {
           const err = mapEtherfuseHttpError(status, "client error");
           expect(err.code).toBe("provider_rejected");

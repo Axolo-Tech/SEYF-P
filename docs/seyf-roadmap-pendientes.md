@@ -138,7 +138,6 @@ La sesión Etherfuse vive en cookie `seyf_ef_onboarding` (+ Redis opcional). El 
 | Ítem | Detalle | Prioridad |
 |------|---------|-----------|
 | Auth server-side en `/api/seyf/*` | Scoped por cookie/body; sin JWT Privy | 🟡 Media |
-| Tests Vitest `lib/etherfuse` | Archivos copiados; no cableados en `package.json` / CI | 🟡 Media |
 | Redis (Upstash) | Sin él: estado en cookie; rate limits KYC más permisivos | 🟡 Media |
 | Cron APY | Blend, Aquarius, Etherfuse rates — hoy estáticos | 🟢 Baja |
 | i18n centralizado | seyf-app usaba `messages/es-MX.json`; SEYF textos inline | 🟢 Baja |
@@ -178,7 +177,7 @@ Cosas donde **ya hay backend o lógica** y solo falta UI o conexión.
 | 6 | **Estado de cuenta mensual** | UI en `MoreSheet`; calcular de txns reales | Confianza bancaria |
 | 7 | **Notificaciones reales** | Conectar `ScreenNotifs` a eventos (depósito, KYC, rendimiento) | Cierra loops de producto |
 | 8 | **Email/push al aprobar KYC** | Trigger desde webhook o polling | Usuario no tiene que revisar manualmente |
-| 9 | **Tests Etherfuse en CI** | `npm test` + pipeline | Regresiones en integración crítica |
+| 9 | **Tests Etherfuse en CI** | `npm test` + pipeline | ✅ Hecho |
 | 10 | **Refresh KYC al volver a la app** | `useKycStatus` ya escucha `focus` y evento custom | ✅ Hecho recientemente |
 
 ---

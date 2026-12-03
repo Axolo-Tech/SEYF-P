@@ -27,7 +27,7 @@ Se integró en SEYF el flujo de **KYC programático** y **compra de CETES** (Sta
 | Rutas/componentes front de Etherfuse (`/app/etherfuse/*`, `components/etherfuse/*`) | 🗑️ Eliminados (KYC es interno) |
 | Sandbox `fiat_received` / simulación SPEI | ❌ Ruta no portada aún |
 | Unificación perfil Privy ↔ Stellar en Supabase | ❌ Pendiente |
-| Tests Vitest de `lib/etherfuse` | ⚠️ Archivos copiados, no cableados en `package.json` |
+| Tests Vitest de `lib/etherfuse` | ✅ `npm test`, también en CI |
 
 ### ⚠️ Decisión pendiente — riel de fondeo de la bóveda soberana
 
@@ -228,7 +228,7 @@ npm run dev
 3. **Dashboard CETES** — saldo y equivalente MXN (`dashboard-cetes-saldo`, `cetes-mxne-equiv` ya están en `lib/seyf` pero no conectados a Home).
 4. **Supabase** — ligar `profiles.wallet` (Privy) con `stellar_public_key` + `etherfuse_customer_id`.
 5. **Auth server-side** — las APIs `/api/seyf/*` siguen scoped por wallet en body/cookie, sin JWT Privy.
-6. **Tests** — cablear `lib/etherfuse/__tests__` en CI.
+6. ~~**Tests** — cablear `lib/etherfuse/__tests__` en CI.~~ Hecho (`npm test`).
 7. **Commit + push** de la rama `etherfuse-kyc-stablebonds` cuando el equipo valide en sandbox.
 
 ---

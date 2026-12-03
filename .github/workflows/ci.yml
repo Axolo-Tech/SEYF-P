@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dynerox]
+    branches: [main, meridian]
   pull_request:
 
 concurrency:
@@ -23,6 +23,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Test
+        run: npm test
+
       # Gate real: Next 16 no corre ESLint en el build, así que `build` valida
       # tipos + compilación. Hoy pasa en verde.
       - name: Build (typecheck + compile)
@@ -33,8 +36,8 @@ jobs:
           NEXT_PUBLIC_STELLAR_NETWORK: testnet
           NEXT_TELEMETRY_DISABLED: '1'
 
-      # Informativo mientras se salda la deuda de lint (~1955 errores heredados,
-      # React 19 / react-hooks). No bloquea el pipeline todavía: quitar
+      # Informativo mientras se salda la deuda de lint (19 errores al 3-dic-2026,
+      # todos de react-hooks). No bloquea el pipeline todavía: quitar
       # `continue-on-error` cuando `npm run lint` quede en verde.
       - name: Lint (informational)
         run: npm run lint
