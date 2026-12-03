@@ -6,7 +6,7 @@ import {
   buildSponsoredTrustline,
 } from '@/lib/stellar/sponsor'
 import { requireSession } from '@/lib/stellar/db-auth'
-import { rateLimitResponse } from '@/lib/seyf/guards'
+import { sponsorRateLimitResponse } from '@/lib/seyf/guards'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -24,7 +24,7 @@ const bodySchema = z.object({
  * En la beta: solo USDC y solo cuentas de `SEYF_BETA_ALLOWLIST`.
  */
 export async function POST(request: Request) {
-  const limited = await rateLimitResponse(request, 'sponsor/trustline', {
+  const limited = await sponsorRateLimitResponse(request, 'sponsor/trustline', {
     limit: 10,
     windowSec: 3600,
   })
