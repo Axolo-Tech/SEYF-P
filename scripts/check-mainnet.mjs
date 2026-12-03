@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 /**
- * check-mainnet — verificador de readiness del flujo `/retiro` en mainnet:
- * Pollar, SEP-10, sponsor, USDC, vault USDC de DeFindex y contrato del adelanto.
+ * check-mainnet — verifica la configuración de mainnet de `/app` y `/retiro`:
+ * red, Pollar, SEP-10, sponsor, USDC, vault USDC de DeFindex y contrato del adelanto.
  *
- * No toca la red: solo lee el entorno y reporta qué falta o qué apunta a testnet
- * antes de que lo descubras en producción. Pensado para correr en local
- * (`npm run check:mainnet`) y como evidencia de readiness para la SCF.
+ * Siempre revisa contra mainnet: si el entorno apunta a testnet (o no declara
+ * red, que para la app es lo mismo), falla. No toca la red ni imprime secretos.
  *
  * Carga `.env.local` y `.env` si existen (process.env real siempre gana), igual
  * que hace Next para variables de build.
  *
- * Salida: 0 si no hay errores, 1 si falta algo requerido o hay un valor de
- * testnet filtrado a mainnet.
+ * Salida: 0 si no hay errores, 1 si la red no es mainnet, falta algo requerido
+ * o hay un valor de testnet.
  */
 
 import { readFileSync, existsSync } from 'node:fs'
@@ -45,12 +44,15 @@ const isG = (v) => /^G[A-Z2-7]{55}$/.test(v) // ed25519 public (issuer)
 const isS = (v) => /^S[A-Z2-7]{55}$/.test(v) // ed25519 secret seed
 const isC = (v) => /^C[A-Z2-7]{55}$/.test(v) // contract id (vault/SAC)
 
+// Mismo orden y mismo `??` que src/lib/seyf/stellar-wallet-network.ts: una variable
+// vacía también cuenta y deja la app en testnet.
+const NETWORK_KEYS = [
+  'NEXT_PUBLIC_POLLAR_STELLAR_NETWORK',
+  'NEXT_PUBLIC_ACCESLY_NETWORK',
+  'NEXT_PUBLIC_STELLAR_NETWORK',
+]
 const NETWORK =
-  env('NEXT_PUBLIC_POLLAR_STELLAR_NETWORK') ||
-  env('NEXT_PUBLIC_ACCESLY_NETWORK') ||
-  env('NEXT_PUBLIC_STELLAR_NETWORK') ||
-  'testnet'
-const IS_MAINNET = NETWORK === 'mainnet'
+  NETWORK_KEYS.map((k) => process.env[k]).find((v) => v !== undefined) === 'mainnet' ? 'mainnet' : 'testnet'
 
 // Valores de TESTNET conocidos: si aparecen con la red en mainnet, es un bug.
 const TESTNET_LEAKS = {
@@ -64,6 +66,9 @@ const TESTNET_LEAKS = {
   ],
   NEXT_PUBLIC_DEFINDEX_VAULT_USDC: ['CBMVK2JK6NTOT2O4HNQAIQFJY232BHKGLIMXDVQVHIIZKDACXDFZDWHN'],
   NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS: ['CBMVK2JK6NTOT2O4HNQAIQFJY232BHKGLIMXDVQVHIIZKDACXDFZDWHN'],
+  NEXT_PUBLIC_DEFINDEX_VAULT_XLM: ['CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6'],
+  NEXT_PUBLIC_DEFINDEX_VAULT_CETES: ['CBIS5TEMTNNOTBE3WXPQUAGUEDYZZVIWAKTXEQCOUJ34OJJ3FJ5NLF2P'],
+  NEXT_PUBLIC_STELLAR_ADVANCE_CONTRACT: ['CASAU3YCJQYXAVKNUTSHTH5F2DJVES7BM3QOVN4RD2NVAVLD2DRUM7ZI'],
 }
 
 /** USDC de Circle en mainnet (default del código si no hay override). */
@@ -123,17 +128,56 @@ function usdcOverride(key) {
   oks.push(`${key} ✓`)
 }
 
-// --- reglas (flujo /retiro) -------------------------------------------------
+/** Variable opcional: solo se revisa si viene. */
+function optional(key, opts) {
+  if (env(key)) need(key, opts)
+}
+
+/** Vale lo mismo que acepta `assertSponsorAllowed`: cuentas G… o `*` (cualquiera). */
+function sponsorAllowlist() {
+  const key = 'SEYF_BETA_ALLOWLIST'
+  const accounts = env(key).split(',').map((a) => a.trim()).filter(Boolean)
+  const hasRateLimit = Boolean(env('SUPABASE_URL') && env('SUPABASE_SERVICE_ROLE_KEY'))
+  const open = accounts.includes('*')
+
+  if (!accounts.length) {
+    errors.push(`${key} — falta (cuentas G… separadas por comas, o "*") · sin ella el sponsor no patrocina a nadie en mainnet`)
+  } else if (!accounts.every((a) => a === '*' || isG(a))) {
+    errors.push(`${key} — formato inválido: solo cuentas G… separadas por comas, o "*"`)
+  } else if (open) {
+    warnings.push(`${key} — vale "*": el sponsor paga por cualquier cuenta. Vigila su saldo.`)
+  } else {
+    oks.push(`${key} ✓`)
+  }
+
+  // Sin Supabase, `bumpRateLimitBucket` no cuenta nada y el rate limit no frena a nadie.
+  if (hasRateLimit) oks.push('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY ✓')
+  else {
+    const msg = 'SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY — faltan: sin ellas no hay rate limit'
+    if (open) errors.push(`${msg} y el sponsor está abierto a cualquier cuenta.`)
+    else warnings.push(`${msg} en las rutas del sponsor.`)
+  }
+}
+
+// --- reglas -----------------------------------------------------------------
 function run() {
+  // Red: todas las que existan deben decir exactamente "mainnet".
+  for (const key of NETWORK_KEYS) {
+    const v = process.env[key]
+    if (v === undefined || v === 'mainnet') continue
+    errors.push(`${key} — vale "${v}"; debe ser "mainnet"${v ? '' : ' o no existir (vacía equivale a testnet)'}.`)
+  }
+  if (process.env.NEXT_PUBLIC_STELLAR_NETWORK === undefined) {
+    const msg = 'NEXT_PUBLIC_STELLAR_NETWORK — falta'
+    if (NETWORK === 'mainnet') warnings.push(`${msg} (los enlaces al explorador y el keeper solo leen esta)`)
+    else errors.push(`${msg}: sin red declarada la app usa testnet.`)
+  }
+
   // Wallet embebida (Pollar). Su app de mainnet va con el patrocinio de Pollar apagado.
   if (env('NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY') || env('NEXT_PUBLIC_POLLAR_API_KEY')) {
     oks.push('NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY / NEXT_PUBLIC_POLLAR_API_KEY ✓')
   } else {
     errors.push('NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY o NEXT_PUBLIC_POLLAR_API_KEY — falta (API key de la app Pollar de mainnet)')
-  }
-  for (const key of ['NEXT_PUBLIC_POLLAR_STELLAR_NETWORK', 'NEXT_PUBLIC_STELLAR_NETWORK']) {
-    const v = env(key)
-    if (v && v !== 'mainnet') errors.push(`${key} — vale "${v}"; debe ser "mainnet" (o quitarse).`)
   }
 
   // Sesión SEP-10
@@ -144,21 +188,25 @@ function run() {
 
   // Sponsor (reservas + fee-bump), restringido a la beta
   need('STELLAR_SPONSOR_SECRET', { label: 'llave patrocinadora (fondéala con XLM real)', validate: isS })
-  need('SEYF_BETA_ALLOWLIST', {
-    label: 'cuentas G de la beta, separadas por comas',
-    validate: (v) => v.split(',').map((a) => a.trim()).filter(Boolean).every(isG),
-    hint: 'sin ella el sponsor no patrocina nada en mainnet',
-  })
+  sponsorAllowlist()
   want('STELLAR_SPONSOR_MAX_FEE', { label: 'tope de fee de inclusión por operación (stroops)', validate: (v) => /^\d+$/.test(v) })
   want('STELLAR_SPONSOR_MAX_RESOURCE_FEE', { label: 'tope del resourceFee Soroban (stroops; default 5000000 = 0.5 XLM)', validate: (v) => /^\d+$/.test(v) })
 
   // USDC: el default del código es Circle; los overrides son opcionales
   usdcOverride('STELLAR_USDC_ISSUER')
   usdcOverride('NEXT_PUBLIC_STELLAR_USDC_ISSUER')
+  if (env('SOROSWAP_API_KEY') && !env('STELLAR_USDC_ISSUER')) {
+    warnings.push('STELLAR_USDC_ISSUER — falta: Soroswap lo exige en mainnet y, sin él, los cambios caen al DEX de Stellar.')
+  }
 
-  // Vault USDC de DeFindex (catalog.ts y vaults.ts leen nombres distintos: van los dos)
-  need('NEXT_PUBLIC_DEFINDEX_VAULT_USDC', { label: 'vault USDC mainnet', validate: isC })
-  need('NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS', { label: 'vault USDC mainnet (vaults.ts)', validate: isC })
+  // Vault USDC de DeFindex: el código acepta cualquiera de los dos nombres.
+  if (env('NEXT_PUBLIC_DEFINDEX_VAULT_USDC') || !env('NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS')) {
+    need('NEXT_PUBLIC_DEFINDEX_VAULT_USDC', { label: 'vault USDC mainnet', validate: isC })
+  }
+  optional('NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS', { label: 'vault USDC mainnet (nombre alterno)', validate: isC })
+  optional('NEXT_PUBLIC_DEFINDEX_VAULT_XLM', { label: 'vault XLM', validate: isC })
+  optional('NEXT_PUBLIC_DEFINDEX_VAULT_CETES', { label: 'vault CETES', validate: isC })
+  want('DEFINDEX_API_KEY', { label: 'API de DeFindex: abonos y retiros desde /app' })
   const vUsdc = env('NEXT_PUBLIC_DEFINDEX_VAULT_USDC')
   const vAddr = env('NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS')
   if (vUsdc && vAddr && vUsdc !== vAddr) {
@@ -167,6 +215,21 @@ function run() {
 
   // Contrato del adelanto (seyf_advance)
   need('NEXT_PUBLIC_STELLAR_ADVANCE_CONTRACT', { label: 'contrato seyf_advance en mainnet', validate: isC })
+
+  // Interruptores que no deben quedar encendidos en producción
+  if (env('SEYF_DB_AUTH_MODE').toLowerCase() === 'audit') {
+    errors.push('SEYF_DB_AUTH_MODE — vale "audit": /api/db/* dejaría pasar accesos ajenos. Usa "enforce".')
+  }
+  if (env('SEYF_LEGACY_RAILS_ENABLED') === 'true') {
+    errors.push('SEYF_LEGACY_RAILS_ENABLED — vale "true": abre rutas heredadas sin sesión (src/proxy.ts).')
+  }
+  if (env('SEYF_DEMO') === '1') {
+    errors.push('SEYF_DEMO — vale "1": la app compila con una sesión y saldos falsos.')
+  }
+
+  for (const key of ['NEXT_PUBLIC_HORIZON_URL', 'NEXT_PUBLIC_SOROBAN_RPC_URL']) {
+    if (/testnet|futurenet/i.test(env(key))) errors.push(`${key} — apunta a una red de pruebas.`)
+  }
 
   // Endpoints — opcionales (hay defaults en la lista oficial de proveedores)
   want('NEXT_PUBLIC_SOROBAN_RPC_URL', {
@@ -179,15 +242,8 @@ function run() {
 // --- salida -----------------------------------------------------------------
 const B = '\x1b[1m', R = '\x1b[31m', Y = '\x1b[33m', G = '\x1b[32m', D = '\x1b[2m', X = '\x1b[0m'
 
-console.log(`\n${B}SEYF · readiness mainnet (/retiro)${X}`)
-console.log(`${D}red detectada: ${X}${B}${NETWORK}${X}\n`)
-
-if (!IS_MAINNET) {
-  console.log(`${Y}La red no está en mainnet — no hay nada que bloquear.${X}`)
-  console.log(`${D}Para verificar el set de producción: NEXT_PUBLIC_STELLAR_NETWORK=mainnet npm run check:mainnet${X}`)
-  console.log(`${D}(con tus secretos cargados en .env.local)\n${X}`)
-  process.exit(0)
-}
+console.log(`\n${B}SEYF · configuración de mainnet${X}`)
+console.log(`${D}red que usaría la app: ${X}${B}${NETWORK}${X}\n`)
 
 run()
 
