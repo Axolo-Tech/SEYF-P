@@ -556,11 +556,6 @@ export async function getMonthlyUsage(wallet: string, period: string): Promise<M
 }
 
 // ---------- Rate limits (reemplaza Redis) ----------
-/**
- * Suma una petición al contador. Lanza si no se pudo contar (sin Supabase o con
- * error de la consulta): quien llama decide si deja pasar. supabase-js devuelve
- * los errores en `error`, no los lanza.
- */
 export async function bumpRateLimitBucket(
   bucketKey: string,
   windowSec: number,
@@ -568,27 +563,24 @@ export async function bumpRateLimitBucket(
   const sb = getSupabase();
   const now = Date.now();
   const expiresAt = new Date(now + windowSec * 1000).toISOString();
-  if (!sb) throw new Error("Supabase no está configurado");
+  if (!sb) return { hits: 1, expiresAt };
 
-  const { data: row, error: readError } = await sb
+  const { data: row } = await sb
     .from("rate_limit_buckets")
     .select("hits, expires_at")
     .eq("bucket_key", bucketKey)
     .maybeSingle();
-  if (readError) throw new Error(readError.message);
 
   if (!row || new Date(row.expires_at).getTime() <= now) {
-    const { error } = await sb.from("rate_limit_buckets").upsert(
+    await sb.from("rate_limit_buckets").upsert(
       { bucket_key: bucketKey, hits: 1, expires_at: expiresAt },
       { onConflict: "bucket_key" },
     );
-    if (error) throw new Error(error.message);
     return { hits: 1, expiresAt };
   }
 
   const hits = Number(row.hits) + 1;
-  const { error } = await sb.from("rate_limit_buckets").update({ hits }).eq("bucket_key", bucketKey);
-  if (error) throw new Error(error.message);
+  await sb.from("rate_limit_buckets").update({ hits }).eq("bucket_key", bucketKey);
   return { hits, expiresAt: row.expires_at };
 }
 

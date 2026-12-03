@@ -7,7 +7,7 @@ import {
   submitFeeBumped,
 } from '@/lib/stellar/sponsor'
 import { requireSession } from '@/lib/stellar/db-auth'
-import { sponsorRateLimitResponse } from '@/lib/seyf/guards'
+import { rateLimitResponse } from '@/lib/seyf/guards'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -26,7 +26,7 @@ const bodySchema = z.object({ signedXdr: z.string().trim().min(1) })
  * Un fee-bump ya armado (patrocinio de Pollar encendido) se rechaza con 400.
  */
 export async function POST(request: Request) {
-  const limited = await sponsorRateLimitResponse(request, 'sponsor/submit', { limit: 60, windowSec: 3600 })
+  const limited = await rateLimitResponse(request, 'sponsor/submit', { limit: 60, windowSec: 3600 })
   if (limited) return limited
 
   const session = requireSession(request)
