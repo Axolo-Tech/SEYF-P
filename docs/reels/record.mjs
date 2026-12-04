@@ -5,7 +5,7 @@ import fs from "fs";
 import { execFileSync } from "child_process";
 import path from "path";
 const require = createRequire(import.meta.url);
-const { chromium } = require("/Users/gerryvela/node_modules/playwright-core");
+const { chromium } = require("playwright-core");
 const { installMocks, PK } = await import("./mocks.mjs");
 const { OPTS } = await import("./fixtures.mjs");
 const DIR = path.dirname(new URL(import.meta.url).pathname);

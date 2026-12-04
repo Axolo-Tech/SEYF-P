@@ -1,5 +1,5 @@
 """Reto Ship It (BAF × Stellar, 23–27 nov 2026): 1 reel + 2 historias de SEYF.
-Uso: python3 shipit.py [reel|historia1|historia2 ...]  →  out/seyf-shipit-<nombre>.mp4
+Uso: SHIPIT_BANNER=<ruta al banner 9x16> python3 shipit.py [reel|historia1|historia2 ...]  →  out/seyf-shipit-<nombre>.mp4
 
 Cifras reales al 2026-11-28 (no inventar otras):
 - Bóveda USDC (vault Meru de DeFindex, mainnet): 5.2 % anual, de /api/defindex/vault-info.
@@ -15,11 +15,13 @@ from PIL import Image
 from compose import INK, LIME, VIOLET, WHITE, Fine, Logo, Progress, Sticker, render, W, H
 from reels import K, P, OUT
 
-SHIPIT = "/Users/gerryvela/Documents/BAF-Global/baf-website/public/hackathons/mx/ship-it/contenido/ship-it-banner-9x16.png"
+SHIPIT = os.environ.get("SHIPIT_BANNER", "")
 CONTRACT = "CCZ77…CWXH"
 
 
 def shipit_bg():
+    if not SHIPIT:
+        sys.exit("Falta SHIPIT_BANNER: ruta al banner 9x16 de Ship It")
     return Image.open(SHIPIT).convert("RGB").resize((W, H), Image.LANCZOS)
 
 

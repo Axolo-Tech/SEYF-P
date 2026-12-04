@@ -3,7 +3,7 @@ import { createRequire } from "module";
 import fs from "fs";
 import { execFileSync } from "child_process";
 const require = createRequire(import.meta.url);
-const { chromium } = require("/Users/gerryvela/node_modules/playwright-core");
+const { chromium } = require("playwright-core");
 const DIR = new URL(".", import.meta.url).pathname;
 const BRAND = new URL("../../public/brand/", import.meta.url).pathname;
 const b = await chromium.launch({ channel: "chrome", headless: true, args: ["--window-size=360,640", "--force-device-scale-factor=3", "--hide-scrollbars"] });
