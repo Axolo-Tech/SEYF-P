@@ -1,4 +1,4 @@
-// `qrcode` llega como dependencia transitiva y no trae tipos; solo usamos toString.
+// `qrcode` no trae tipos; solo usamos toString.
 declare module 'qrcode' {
   export function toString(
     text: string,

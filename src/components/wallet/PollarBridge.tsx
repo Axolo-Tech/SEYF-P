@@ -1,7 +1,7 @@
 "use client";
 
 /* Puente: traduce la sesión de Pollar (wallet Stellar sin seed phrase) al
-   WalletContext que consume la app. Reemplaza a PrivyBridge: ya no hay EVM.
+   WalletContext que consume la app.
    Se monta SOLO dentro de SeyfPollarProvider. */
 import { useCallback, useEffect, useMemo } from "react";
 import { WalletCtx, type WalletState } from "./WalletContext";
@@ -27,10 +27,6 @@ function readLoginEmail(): string | undefined {
     return undefined;
   }
 }
-
-const noEvm = async (): Promise<string> => {
-  throw new Error("Esta operación ya no está disponible: SEYF opera solo en Stellar.");
-};
 
 export default function PollarBridge({ children }: { children: React.ReactNode }) {
   const stellar = useSeyfStellarWallet();
@@ -66,7 +62,6 @@ export default function PollarBridge({ children }: { children: React.ReactNode }
       ready: true,
       authenticated,
       address,
-      gaslessReady: authenticated,
       email,
       name: email?.split("@")[0],
       balance,
@@ -76,8 +71,6 @@ export default function PollarBridge({ children }: { children: React.ReactNode }
       login: () => {},
       logout,
       refreshBalance,
-      sendMXNB: noEvm,
-      sendTx: noEvm,
     }),
     [stellar.enabled, authenticated, address, email, balance, logout, refreshBalance],
   );

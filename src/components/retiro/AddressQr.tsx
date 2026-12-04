@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 
 /**
- * QR de la dirección G. `qrcode` ya viene en el árbol de dependencias (lo trae
- * Privy); se carga bajo demanda para no inflar el bundle de entrada.
+ * QR de la dirección G. `qrcode` se carga bajo demanda para no inflar el bundle
+ * de entrada.
  */
 export default function AddressQr({ value, size = 188 }: { value: string; size?: number }) {
   const [svg, setSvg] = useState<string | null>(null)
