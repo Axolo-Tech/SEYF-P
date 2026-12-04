@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server'
 
 /**
- * Riel heredado (Dynerox): apagado en producción.
+ * Guarda de los rieles heredados (Juno, Bitso, Dynerox): 404 en producción.
  *
- * SEYF es full Stellar y estas rutas operan con las llaves del negocio sin
- * sesión de usuario: cualquiera podría leer saldos o colocar órdenes. El código
- * se retira un proveedor a la vez (Juno y Bitso ya salieron).
+ * Esas rutas operaban con las llaves del negocio sin sesión de usuario y ya se
+ * retiraron. Hoy ninguna ruta coincide con el matcher.
  *
  * Antes de poner SEYF_LEGACY_RAILS_ENABLED=true en producción, cada ruta debe
  * exigir sesión (`requireSession` / `requireDbAccess`): el interruptor solo
