@@ -1,7 +1,7 @@
 # Etherfuse KYC & Stablebonds — estado de implementación
 
 **Rama:** `etherfuse-kyc-stablebonds`  
-**Origen:** portado desde `/Users/gerryvela/Documents/seyf-app`  
+**Origen:** portado desde `seyf-app`  
 **Fecha:** junio 2026  
 **App:** SEYF (`Seyf2/`)
 
@@ -143,7 +143,6 @@ Opcionales pero recomendadas:
 ETHERFUSE_WEBHOOK_SECRET=...          # base64, para POST /api/webhooks/etherfuse
 UPSTASH_REDIS_REST_URL=...
 UPSTASH_REDIS_REST_TOKEN=...
-SEYF_ALLOW_KYC_RESET=true               # botón reiniciar prueba en dev
 ```
 
 Compatibilidad: varias vars aceptan el prefijo legacy `SEYF_*` (ej. `SEYF_ALLOW_ETHERFUSE_RAMP`).
