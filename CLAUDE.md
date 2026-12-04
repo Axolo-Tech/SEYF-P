@@ -76,7 +76,7 @@ src/
     supabase/db.ts          # funciones de datos server-side
     store.ts                # Supabase (/api/db/*) o localStorage
     rails.ts                # IS_MAINNET, SPEI_ENABLED
-  proxy.ts                  # apaga en producción las rutas heredadas (ver abajo)
+  proxy.ts                  # guarda de las rutas heredadas ya retiradas (ver abajo)
 soroban/                    # contrato seyf_advance + DEPLOYMENTS.md
 scripts/keeper.mjs          # settle de adelantos cubiertos (.github/workflows/keeper.yml, cada 10 min)
 scripts/check-mainnet.mjs   # verificador de configuración (npm run check:mainnet)
@@ -116,13 +116,12 @@ envía → resultado final.
 ## Código heredado EVM: no construir encima
 
 La versión anterior (Arbitrum, MXNB, Privy, Juno/Bitso Business, Dynerox) ya no
-opera y solo usó fondos de prueba. Se retira por partes (Juno y Bitso ya
-salieron). No le agregues funciones ni la tomes como referencia de arquitectura.
+opera y solo usó fondos de prueba. Se retira por partes: Juno, Bitso y Dynerox ya
+salieron. No le agregues funciones ni la tomes como referencia de arquitectura.
 
-- `src/app/api/dynerox`: `src/proxy.ts` responde
-  404 en producción salvo con `SEYF_LEGACY_RAILS_ENABLED=true`.
-- `src/lib/dynerox`, `src/lib/chain.ts` (Arbitrum),
-  `src/types/dynerox.ts`, `src/hooks/useOnchain.ts` y `src/components/wallet/PrivyBridge.tsx`.
+- `src/lib/chain.ts` (Arbitrum), `src/hooks/useOnchain.ts` y
+  `src/components/wallet/PrivyBridge.tsx`.
+- `src/proxy.ts` queda como guarda: ninguna ruta actual coincide con su matcher.
 - Los contratos de Foundry (`contracts/`) salieron del árbol en #68; siguen
   consultables en el commit `0574001` (`git show 0574001:contracts/README.md`).
 - `WalletContext` conserva nombres de la etapa EVM (`sendMXNB`, `smartAddress`,
@@ -146,8 +145,7 @@ Plantilla: `.env.example`. Nombres que lee el código Stellar:
 | Keeper (GitHub Actions) | `KEEPER_SECRET`, `KEEPER_DRY_RUN`, `KEEPER_START_LEDGER`, `SOROBAN_RPC_URL` |
 | Banderas | `NEXT_PUBLIC_SPEI_ENABLED`, `SEYF_LEGACY_RAILS_ENABLED` |
 
-Etherfuse y los rieles heredados tienen sus propias variables (`ETHERFUSE_*`,
-`DYNEROX_*`); búscalas en su módulo.
+Etherfuse tiene sus propias variables (`ETHERFUSE_*`); búscalas en su módulo.
 
 ## Comandos
 

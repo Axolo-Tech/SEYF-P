@@ -87,7 +87,7 @@ Railway no copia variables sealed a los entornos de PR.
   `next.config.ts` cambia `@pollar/react` por una sesión falsa con saldos de
   ejemplo (`src/demo/pollar-react.tsx`). Es solo para grabar videos en local.
 - No copies variables de Juno, Bitso Business, Dynerox ni Privy. Esos rieles
-  están retirados; el código que queda responde 404 en producción (`src/proxy.ts`).
+  están retirados.
 - `.env.example` es la plantilla de todas las variables. Antes del primer
   despliegue, revisa el juego de producción con `npm run check:mainnet`.
 
