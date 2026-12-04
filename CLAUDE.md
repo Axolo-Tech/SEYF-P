@@ -113,21 +113,17 @@ envía → resultado final.
   el estado `route`, no con el router de Next.
 - Los flujos con firma se prueban en testnet o con fixtures, no en mainnet.
 
-## Código heredado EVM: no construir encima
+## Versión EVM anterior (retirada)
 
 La versión anterior (Arbitrum, MXNB, Privy, Juno/Bitso Business, Dynerox) ya no
-opera y solo usó fondos de prueba. Se retira por partes: Juno, Bitso y Dynerox ya
-salieron. No le agregues funciones ni la tomes como referencia de arquitectura.
+opera y solo usó fondos de prueba. Su código y sus dependencias salieron del árbol;
+no la tomes como referencia de arquitectura.
 
-- `src/lib/chain.ts` (Arbitrum), `src/hooks/useOnchain.ts` y
-  `src/components/wallet/PrivyBridge.tsx`.
 - `src/proxy.ts` queda como guarda: ninguna ruta actual coincide con su matcher.
-- Los contratos de Foundry (`contracts/`) salieron del árbol en #68; siguen
-  consultables en el commit `0574001` (`git show 0574001:contracts/README.md`).
-- `WalletContext` conserva nombres de la etapa EVM (`sendMXNB`, `smartAddress`,
-  `balance` comentado como MXNB). `PollarBridge` lo llena con la cuenta Stellar
-  y el saldo en USDC, y las operaciones EVM lanzan error.
-- `package.json` aún declara `@privy-io/react-auth`, `viem`, `ox` y `permissionless`.
+- Todo sigue consultable en el commit `0574001`, incluidos los contratos de Foundry
+  (`git show 0574001:contracts/README.md`).
+- `profiles.privy_did` y `profiles.embedded_wallet_address` se conservan porque
+  `lib/supabase/db.ts` los lee en perfiles anteriores.
 
 ## Variables de entorno
 
