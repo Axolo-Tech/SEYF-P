@@ -136,9 +136,8 @@ export function ScreenHome({ go }: { go: Go }) {
         .map((b) => ({ code: (b.code || "").toUpperCase(), bal: Number(b.balance ?? 0) }))
         .filter((a) => a.code && a.bal > 0)
     : [];
-  // Precios reales en MXN de TODOS los activos de la wallet Stellar: Bitso (ticker
-  // público por book) para cripto/fiat y quote offramp de Etherfuse para CETES.
-  // Sin hardcodeo; genérico para cualquier activo → listo para mainnet.
+  // Precios en MXN de los activos de la wallet: Reflector (oráculo on-chain) y
+  // quote offramp de Etherfuse para CETES.
   // Activo de cada bóveda (en mainnet, USDC): su saldo viene en esa unidad, no en MXN.
   const vaultAssets = vaults.map((v) => ({ code: assetSymbolForPlan(v.planId).toUpperCase(), bal: v.bal }));
   const { valueOf: mxnValueOf, hasPrice, loaded: pricesLoaded } = useAssetPricesMxn(
@@ -149,7 +148,14 @@ export function ScreenHome({ go }: { go: Go }) {
   const savedMxn = vaultAssets.reduce((s, a) => s + mxnValueOf(a.code, a.bal), 0);
   // Mientras no hay bóvedas leídas o precio en MXN, la tarjeta "Tu ahorro" muestra
   // un esqueleto: antes enseñaba "Pon a trabajar tu dinero" o $0 y luego brincaba.
-  const savingsLoading = !vaultsReady || vaultAssets.some((a) => a.bal > 0 && !hasPrice(a.code));
+  const savingsUnpriced = vaultAssets.some((a) => a.bal > 0 && !hasPrice(a.code));
+  const savingsLoading = !vaultsReady || (savingsUnpriced && !pricesLoaded);
+  // Ya respondió el servidor y falta la cotización de un activo de SEYF: el total en
+  // pesos saldría en $0 o incompleto, así que se muestran los saldos en su unidad.
+  const noQuote =
+    vaultsReady &&
+    pricesLoaded &&
+    (savingsUnpriced || stellarAssets.some((a) => CORE_ASSETS.has(a.code) && !hasPrice(a.code)));
   // El patrimonio suma tres fuentes que llegan por separado (saldo Stellar, bóvedas,
   // precios). Pintarlo con la primera hacía que se viera bajo, subiera y luego
   // ajustara: se espera a tenerlas todas y se muestra una sola vez.
@@ -190,7 +196,7 @@ export function ScreenHome({ go }: { go: Go }) {
         {/* ── 1. SALDO: grande y sin caja; acciones en píldoras ── */}
         <div className="home-bal rise" style={{ "--i": 0 } as React.CSSProperties}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <p className="eyebrow">{hasVault ? "Patrimonio total" : "Saldo disponible · MXN"}</p>
+            <p className="eyebrow">{noQuote ? "Tu saldo" : hasVault ? "Patrimonio total" : "Saldo disponible · MXN"}</p>
             <button className="icon-btn hit-44" style={{ width: 32, height: 32 }} onClick={() => setHide(!hide)} aria-label={hide ? "Mostrar saldo" : "Ocultar saldo"} aria-pressed={hide}>
               <Icon name="eye" size={16} color="var(--txt-dim)" />
             </button>
@@ -210,6 +216,13 @@ export function ScreenHome({ go }: { go: Go }) {
                 <div className="skel" style={{ width: 80, height: 34 }} />
               </div>
             </>
+          ) : noQuote ? (
+            <>
+              <p className="num" style={{ margin: "14px 0 0", fontSize: 32, fontWeight: 800, lineHeight: 1.15, fontFamily: "var(--font-display)" }}>
+                {nativeTotals([...stellarAssets, ...vaultAssets])}
+              </p>
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--txt-muted)" }}>Sin cotización en MXN por ahora</p>
+            </>
           ) : (
             <div style={{ marginTop: 14 }}>
               {/* Número grande = patrimonio (crece a la tasa efectiva). Sin bóveda,
@@ -217,7 +230,7 @@ export function ScreenHome({ go }: { go: Go }) {
               <GrowingAmount base={hasVault ? patrimonio : pesos} apy={blendedApy} size={heroAmountSize(hasVault ? patrimonio : pesos)} align="left" id="home-patrimonio" countUpOnMount={countUp} />
             </div>
           )}
-          {hasVault && !hide && !heroLoading && (
+          {hasVault && !hide && !heroLoading && !noQuote && (
             // Split de estados: el mismo dinero, líquido vs. invertido.
             // Lima = Disponible · Violeta = En bóveda (crece en vivo).
             <div style={{ display: "flex", gap: 24, marginTop: 14 }}>
@@ -277,6 +290,8 @@ export function ScreenHome({ go }: { go: Go }) {
                 <div style={{ marginTop: 6 }}>
                   {hide ? (
                     <p style={{ margin: 0, fontSize: 26, fontWeight: 800, lineHeight: 1, color: "rgba(255,255,255,.7)" }}>••••••</p>
+                  ) : savingsUnpriced ? (
+                    <p className="num" style={{ margin: 0, fontSize: 26, fontWeight: 800, lineHeight: 1, color: "#fff" }}>{nativeTotals(vaultAssets)}</p>
                   ) : (
                     <GrowingAmount base={savedMxn} apy={weightedApy} size={26} align="left" color="#fff" id="home-alcancia" />
                   )}
@@ -380,6 +395,16 @@ export function ScreenHome({ go }: { go: Go }) {
       {modal === "more" && <Portal><MoreSheet onClose={() => setModal(null)} /></Portal>}
     </div>
   );
+}
+
+/* Activos que SEYF ofrece: sin su precio, el total en pesos no es confiable. */
+const CORE_ASSETS = new Set(["USDC", "XLM"]);
+
+/* Saldos en su propia unidad, sumados por activo: "112.50 USDC + 3.00 XLM". */
+function nativeTotals(assets: { code: string; bal: number }[]) {
+  const totals = new Map<string, number>();
+  for (const a of assets) if (a.bal > 0) totals.set(a.code, (totals.get(a.code) ?? 0) + a.bal);
+  return [...totals].map(([code, bal]) => `${FMT(bal, 2)} ${code}`).join(" + ");
 }
 
 /* Tamaño del saldo grande del Inicio según sus dígitos: a 62 px, un monto de

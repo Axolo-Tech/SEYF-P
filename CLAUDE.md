@@ -55,7 +55,7 @@ src/
     api/advance/*           # quote, position, history, activity y build (open/repay/settle)
     api/stellar/sponsor/*   # crear cuenta, trustline USDC, submit con fee-bump
     api/stellar/pay/, api/sdex/, api/swap/   # envíos y swaps
-    api/prices/*            # precios en MXN (Reflector; /api/prices/mxn aún usa Bitso de respaldo)
+    api/prices/*            # precios en MXN (Reflector; CETES con Etherfuse)
     api/seyf/*, api/webhooks/etherfuse       # Etherfuse: KYC, rampa SPEI, CETES (testnet)
     api/db/*                # Supabase con service_role, detrás de la sesión SEP-10
   components/
@@ -116,12 +116,12 @@ envía → resultado final.
 ## Código heredado EVM: no construir encima
 
 La versión anterior (Arbitrum, MXNB, Privy, Juno/Bitso Business, Dynerox) ya no
-opera y solo usó fondos de prueba. Se retira por partes (Juno ya salió). No le
-agregues funciones ni la tomes como referencia de arquitectura.
+opera y solo usó fondos de prueba. Se retira por partes (Juno y Bitso ya
+salieron). No le agregues funciones ni la tomes como referencia de arquitectura.
 
-- `src/app/api/{bitso,dynerox,treasury}`: `src/proxy.ts` responde
+- `src/app/api/dynerox`: `src/proxy.ts` responde
   404 en producción salvo con `SEYF_LEGACY_RAILS_ENABLED=true`.
-- `src/lib/{bitso,dynerox}`, `src/lib/chain.ts` (Arbitrum),
+- `src/lib/dynerox`, `src/lib/chain.ts` (Arbitrum),
   `src/types/dynerox.ts`, `src/hooks/useOnchain.ts` y `src/components/wallet/PrivyBridge.tsx`.
 - Los contratos de Foundry (`contracts/`) salieron del árbol en #68; siguen
   consultables en el commit `0574001` (`git show 0574001:contracts/README.md`).
@@ -147,7 +147,7 @@ Plantilla: `.env.example`. Nombres que lee el código Stellar:
 | Banderas | `NEXT_PUBLIC_SPEI_ENABLED`, `SEYF_LEGACY_RAILS_ENABLED` |
 
 Etherfuse y los rieles heredados tienen sus propias variables (`ETHERFUSE_*`,
-`BITSO_*`, `DYNEROX_*`); búscalas en su módulo.
+`DYNEROX_*`); búscalas en su módulo.
 
 ## Comandos
 

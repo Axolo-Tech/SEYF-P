@@ -5,8 +5,7 @@ import { isPublicStellarTestnet } from '@/lib/seyf/stellar-wallet-network'
 // ============================================================
 // Cliente DeFindex (solo servidor). El SDK habla con api.defindex.io usando
 // una API key (`sk_...`) que JAMÁS debe exponerse al navegador — por eso vive
-// detrás de los route handlers /api/defindex/*, igual que los secrets de
-// Juno/Bitso. El cliente firma el XDR resultante con Pollar y lo reenvía a
+// detrás de los route handlers /api/defindex/*. El cliente firma el XDR resultante con Pollar y lo reenvía a
 // /api/defindex/submit.
 // ============================================================
 
