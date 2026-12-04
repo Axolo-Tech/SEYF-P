@@ -83,7 +83,7 @@ export function StellarAssetAvatar({ code }: { code: string }) {
 
 export const stellarAssetName = (code: string): string => STELLAR_ASSET_INFO[code]?.name ?? code;
 
-/* ---------------- HOME (patrimonio + balance MXNB en vivo) ---------------- */
+/* ---------------- HOME (patrimonio en vivo) ---------------- */
 const ASSETS_PREVIEW = 3;
 // El saldo cuenta hacia arriba solo la primera vez que se abre el Inicio en la sesión.
 let homeCountedUp = false;
@@ -163,7 +163,7 @@ export function ScreenHome({ go }: { go: Go }) {
     showStellarAssets &&
     (!stellar.balancesLoaded || savingsLoading || !pricesLoaded);
   const stellarMxn = stellarAssets.reduce((s, a) => s + mxnValueOf(a.code, a.bal), 0);
-  // "Disponible" del hero = valor real en MXN de los activos Stellar (no MXNB de Arbitrum).
+  // "Disponible" del hero = valor real en MXN de los activos Stellar.
   const pesos = realData ? stellarMxn : 48250.4;
   // Patrimonio = un solo dinero en dos estados: Disponible (líquido, no rinde) +
   // En bóveda (invertido, rinde). Co-denominados en MXN, por eso se suman aquí;

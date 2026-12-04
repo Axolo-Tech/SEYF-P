@@ -19,7 +19,6 @@ import {
 import { signAndSubmitDefindexXdr } from "@/lib/defindex/sign-and-submit";
 import { pollStellarBalance } from "@/lib/seyf/stellar-balance-refresh";
 import { fundStellarWallet } from "@/lib/seyf/use-ensure-stellar-funding";
-import type { VaultLimits } from "@/lib/chain";
 import { buildSignSubmit, getVaultPosition } from "@/components/retiro/api";
 import { useAppRetiro } from "@/components/app/RetiroContext";
 
@@ -96,7 +95,8 @@ export function useStellarVaults(address?: string) {
   const loadKey = `${metaKey ?? ""}|${publicKey ?? ""}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const limits = null as VaultLimits | null;
+  // El vault de DeFindex no tiene tope por usuario; la pantalla acepta uno si lo hubiera.
+  const limits = null as { max: number; available: number } | null;
 
   const reload = useCallback(async () => {
     if (!metaKey) {
