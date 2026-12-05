@@ -66,14 +66,6 @@ docs/sesion-*.md
 # funding (aplicaciones a financiamiento, privadas — no se versionan)
 /funding/
 
-# artefactos del pitch (binarios pesados / entorno local, no se versionan)
-docs/.venv/
-docs/.export-slides/
-docs/reyf-pitch-kit/
-docs/reyf-pitch-kit.zip
-docs/reyf-pitch.pptx
-docs/reyf-demo.mp4
-
 # soroban
 soroban/target/
 soroban/**/test_snapshots/
