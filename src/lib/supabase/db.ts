@@ -60,27 +60,6 @@ async function ensureProfile(wallet: string) {
     .upsert({ wallet_address: wallet }, { onConflict: "wallet_address", ignoreDuplicates: true });
 }
 
-// ---------- CLABE de depósito ----------
-export async function getClabe(wallet: string): Promise<string | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const { data } = await sb
-    .from("deposit_clabes")
-    .select("clabe")
-    .eq("wallet_address", wallet)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return data?.clabe ?? null;
-}
-
-export async function addClabe(wallet: string, clabe: string, type = "AUTO_PAYMENT") {
-  const sb = getSupabase();
-  if (!sb) return;
-  await ensureProfile(wallet);
-  await sb.from("deposit_clabes").upsert({ clabe, wallet_address: wallet, type }, { onConflict: "clabe" });
-}
-
 // ---------- Cuentas bancarias (retiro) ----------
 export interface BankRow {
   id: string;
@@ -98,23 +77,6 @@ export async function listBanks(wallet: string): Promise<BankRow[]> {
     .eq("wallet_address", wallet)
     .order("created_at", { ascending: true });
   return (data as BankRow[]) ?? [];
-}
-
-export async function addBank(wallet: string, b: BankRow) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await ensureProfile(wallet);
-  await sb.from("bank_accounts").upsert(
-    {
-      id: b.id,
-      wallet_address: wallet,
-      tag: b.tag,
-      clabe: b.clabe,
-      recipient_legal_name: b.recipient_legal_name,
-      ownership: "THIRD_PARTY",
-    },
-    { onConflict: "id" },
-  );
 }
 
 export async function removeBank(wallet: string, id: string) {
@@ -187,23 +149,6 @@ export async function upsertVault(wallet: string, v: VaultRow) {
     },
     { onConflict: "id" },
   );
-}
-
-/** Actualiza saldo (y opcionalmente APY) tras abono/retiro on-chain. Reancla el money timer. */
-export async function patchVaultBalance(
-  wallet: string,
-  vaultId: string,
-  balance: number,
-  apy?: number,
-): Promise<void> {
-  const sb = getSupabase();
-  if (!sb) return;
-  const patch: Record<string, unknown> = {
-    balance,
-    updated_at: new Date().toISOString(),
-  };
-  if (apy != null && Number.isFinite(apy)) patch.apy = apy;
-  await sb.from("vaults").update(patch).eq("id", vaultId).eq("wallet_address", wallet);
 }
 
 export async function deleteVault(wallet: string, id: string) {
@@ -341,17 +286,6 @@ export async function upsertKycAgreementsAccepted(params: {
 }
 
 // ---------- Bono de bienvenida ----------
-export async function getBonusClaimed(wallet: string): Promise<boolean> {
-  const sb = getSupabase();
-  if (!sb) return false;
-  const { data } = await sb
-    .from("bonus_claims")
-    .select("wallet_address")
-    .eq("wallet_address", wallet)
-    .maybeSingle();
-  return Boolean(data);
-}
-
 export async function setBonusClaimed(wallet: string, amount: number, txId?: string) {
   const sb = getSupabase();
   if (!sb) return;
@@ -408,151 +342,6 @@ export async function addConversion(wallet: string, c: ConversionRow) {
     },
     { onConflict: "id" },
   );
-}
-
-// ---------- Conversión orquestada: idempotencia + reconciliación ----------
-
-export interface ConversionRecord extends ConversionRow {
-  status: "pending" | "completed";
-  kind?: "forward" | "inverse";
-}
-
-export async function getConversion(id: string): Promise<ConversionRecord | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const { data } = await sb
-    .from("conversions")
-    .select("id, from_code, to_code, amount_from, amount_to, oid, status, kind, created_at")
-    .eq("id", id)
-    .maybeSingle();
-  if (!data) return null;
-  return {
-    id: data.id,
-    from: data.from_code,
-    to: data.to_code,
-    amountFrom: Number(data.amount_from),
-    amountTo: Number(data.amount_to),
-    oid: data.oid ?? undefined,
-    status: data.status,
-    kind: data.kind ?? undefined,
-    createdAt: new Date(data.created_at).getTime(),
-  };
-}
-
-// Reserva la fila idempotente. Devuelve la existente si la `id` ya se usó (un
-// reintento NO coloca otra orden); si no, inserta una fila 'pending'.
-export async function beginConversion(
-  wallet: string,
-  c: { id: string; from: string; to: string; kind: "forward" | "inverse" },
-): Promise<{ created: boolean; existing?: ConversionRecord }> {
-  const sb = getSupabase();
-  if (!sb) return { created: true }; // sin DB: el cliente lleva el ledger local
-  await ensureProfile(wallet);
-  const existing = await getConversion(c.id);
-  if (existing) return { created: false, existing };
-  const { error } = await sb.from("conversions").insert({
-    id: c.id,
-    wallet_address: wallet,
-    from_code: c.from,
-    to_code: c.to,
-    amount_from: 0,
-    amount_to: 0,
-    status: "pending",
-    kind: c.kind,
-  });
-  // Carrera: otro request insertó la misma `id` entre el select y el insert.
-  if (error) {
-    const again = await getConversion(c.id);
-    if (again) return { created: false, existing: again };
-    throw error;
-  }
-  return { created: true };
-}
-
-export async function completeConversion(
-  id: string,
-  d: { amountFrom: number; amountTo: number; oid?: string },
-) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await sb
-    .from("conversions")
-    .update({ amount_from: d.amountFrom, amount_to: d.amountTo, oid: d.oid ?? null, status: "completed" })
-    .eq("id", id);
-}
-
-// Libera la reserva si la orden falló (para no dejar filas pending colgadas).
-export async function abortConversion(id: string) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await sb.from("conversions").delete().eq("id", id).eq("status", "pending");
-}
-
-// Agregado del ledger por activo (todos los usuarios, solo filas liquidadas):
-// suma el destino y resta el origen de cada conversión no-MXN. Es el lado
-// "ledger" del invariante de reconciliación vs el pool real de Bitso.
-export async function sumLedgerByAsset(): Promise<Record<string, number>> {
-  const sb = getSupabase();
-  if (!sb) return {};
-  const acc: Record<string, number> = {};
-  const { data } = await sb
-    .from("conversions")
-    .select("from_code, to_code, amount_from, amount_to")
-    .eq("status", "completed");
-  for (const c of data ?? []) {
-    if (c.to_code !== "MXN") acc[c.to_code] = (acc[c.to_code] || 0) + Number(c.amount_to);
-    if (c.from_code !== "MXN") acc[c.from_code] = (acc[c.from_code] || 0) - Number(c.amount_from);
-  }
-  return acc;
-}
-
-// ---------- Depósitos SPEI ----------
-
-/** Devuelve la wallet asociada a una CLABE de depósito, o null si no existe. */
-export async function getWalletByClabe(clabe: string): Promise<string | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const { data } = await sb
-    .from("deposit_clabes")
-    .select("wallet_address")
-    .eq("clabe", clabe)
-    .maybeSingle();
-  return data?.wallet_address ?? null;
-}
-
-/** Registra un movimiento en el ledger de transacciones. */
-export async function addTransaction(
-  wallet: string,
-  tx: { kind: string; amount: number; status: string; tx_hash?: string },
-) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await ensureProfile(wallet);
-  await sb.from("transactions").insert({
-    wallet_address: wallet,
-    kind: tx.kind,
-    amount: tx.amount,
-    status: tx.status,
-    tx_hash: tx.tx_hash ?? null,
-  });
-}
-
-// ---------- Límites mensuales (depósito / retiro) ----------
-export interface MonthlyUsage {
-  deposit: number;
-  withdraw: number;
-}
-
-export async function getMonthlyUsage(wallet: string, period: string): Promise<MonthlyUsage> {
-  const sb = getSupabase();
-  if (!sb) return { deposit: 0, withdraw: 0 };
-  const { data } = await sb
-    .from("monthly_limits")
-    .select("deposit, withdraw")
-    .eq("wallet_address", wallet)
-    .eq("period", period)
-    .maybeSingle();
-  return { deposit: Number(data?.deposit ?? 0), withdraw: Number(data?.withdraw ?? 0) };
 }
 
 // ---------- Rate limits (reemplaza Redis) ----------
@@ -660,21 +449,3 @@ export async function releaseOnrampLockRow(customerId: string) {
   if (!sb) return;
   await sb.from("onramp_locks").delete().eq("customer_id", customerId);
 }
-
-export async function addMonthlyUsage(
-  wallet: string,
-  period: string,
-  kind: "deposit" | "withdraw",
-  amount: number,
-) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await ensureProfile(wallet);
-  const cur = await getMonthlyUsage(wallet, period);
-  const next = { deposit: cur.deposit, withdraw: cur.withdraw, [kind]: cur[kind] + amount };
-  await sb.from("monthly_limits").upsert(
-    { wallet_address: wallet, period, deposit: next.deposit, withdraw: next.withdraw, updated_at: new Date().toISOString() },
-    { onConflict: "wallet_address,period" },
-  );
-}
-
