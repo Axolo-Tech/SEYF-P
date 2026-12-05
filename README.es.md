@@ -15,6 +15,7 @@ rendimiento de mañana con nuestro contrato Soroban. Sin seed phrase y sin XLM p
 [Cómo funciona (inglés)](docs/how-it-works.md) ·
 [Especificación del contrato (inglés)](docs/contracts.md) ·
 [Despliegues y hashes](soroban/DEPLOYMENTS.md) ·
+[Toda la documentación (inglés)](docs/README.md) ·
 [English](README.md)
 
 ![Stellar mainnet](https://img.shields.io/badge/Stellar-mainnet-000?style=for-the-badge&logo=stellar)
@@ -232,4 +233,5 @@ de Foundry, solo con fondos de prueba. Ese riel ya no opera. Los contratos de Fo
 [`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts). El resto del código EVM
 salió del árbol en diciembre de 2026. El pitch y el video demo de esa etapa (junio de 2026) siguen
 consultables en el commit [`567873d`](https://github.com/Seyfert-Labs/SEYF-P/tree/567873d/docs); no
-describen el producto actual.
+describen el producto actual. Los planes y textos de esa etapa, y los planes que se sustituyeron,
+están en [docs/historico](docs/historico/README.md).
