@@ -4,7 +4,7 @@
    Dos modos:
    - OnboardingQuiz: pantalla completa estilo Typeform (para el onboarding).
    - RiskQuizBanner + RiskQuizModal: banner en home + modal (para usuarios ya activos). */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Icon } from "./ui";
 import {
   RISK_QUESTIONS,
@@ -14,6 +14,7 @@ import {
   loadRiskProfile,
   planById,
   FMT,
+  RISK_PROFILE_EVENT,
   type VaultPlan,
 } from "./data";
 import { useWallet } from "@/components/wallet/WalletContext";
@@ -217,6 +218,13 @@ export function RiskProfileSection({ go }: { go: Go }) {
     setOpen(false);
     setPlanId(loadRiskProfile());
   };
+
+  // Al cambiar de cuenta o llegar el perfil guardado en Supabase.
+  useEffect(() => {
+    const reread = () => setPlanId(loadRiskProfile());
+    window.addEventListener(RISK_PROFILE_EVENT, reread);
+    return () => window.removeEventListener(RISK_PROFILE_EVENT, reread);
+  }, []);
 
   if (!plan) {
     // Sin perfil → la misma invitación que antes vivía en el Home.
