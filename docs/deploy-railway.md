@@ -16,7 +16,7 @@ pasa más de un mes.
 
 - La app es un servidor Next.js (`npm run build` + `npm start`, que es
   `next start`). La guía de Next indica que un servidor Node soporta todas las
-  funciones: proxy (`src/proxy.ts`), rewrites, headers y rutas dinámicas.
+  funciones: rewrites, headers y rutas dinámicas.
 - `next start` escucha en `PORT` (Railway la inyecta) sobre `0.0.0.0`.
 - No hace falta `output: "standalone"` ni tocar `package.json`.
 - **El keeper no se mueve:** sigue en GitHub Actions (`.github/workflows/keeper.yml`).
@@ -78,7 +78,7 @@ Railway no copia variables sealed a los entornos de PR.
 | | `DEFINDEX_BASE_URL`, `SOROSWAP_BASE_URL` | no |
 | Supabase | `SUPABASE_SERVICE_ROLE_KEY` | **sí** |
 | | `SUPABASE_URL`, `NEXT_PUBLIC_USE_SUPABASE`, `SEYF_DB_AUTH_MODE` | no |
-| Banderas | `NEXT_PUBLIC_SPEI_ENABLED`, `SEYF_LEGACY_RAILS_ENABLED` (debe quedar ausente o `false`) | no |
+| Banderas | `NEXT_PUBLIC_SPEI_ENABLED` | no |
 | Etherfuse | las `ETHERFUSE_*` que existan en Vercel; `ETHERFUSE_API_KEY` y `ETHERFUSE_WEBHOOK_SECRET` como sealed | según el caso |
 
 - Las `NEXT_PUBLIC_*` se incrustan al compilar: deben estar antes del primer
