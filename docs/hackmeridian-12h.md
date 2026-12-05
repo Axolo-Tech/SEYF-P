@@ -9,7 +9,7 @@ En mainnet entregamos una sola cosa: ahorro para el retiro en un vault USDC de D
 - **Lo que cambió con los mentores:** ya no se migra toda la app ni se lleva todo a `main`. Se hace una feature enfocada en la rama `meridian`, y `main` queda como está (`92e5b40`).
 - **El adelanto:** sale de la tesorería del contrato. El capital del usuario no se toca, pero su ahorro queda bloqueado mientras el adelanto esté vivo.
 - **Dos salidas:** si el usuario repaga antes, se desbloquea todo; si no, el contrato espera a que el rendimiento cubra el adelanto y lo liquida solo.
-- **Este plan sustituye** al Claude Doc anterior y a `docs/hackmeridian-plan.md` en lo que resta del hackathon. Lo que no aparece aquí no se hace.
+- **Este plan sustituye** al Claude Doc anterior y a [`docs/historico/hackmeridian-plan.md`](historico/hackmeridian-plan.md) en lo que resta del hackathon. Lo que no aparece aquí no se hace.
 
 ## Alcance
 
@@ -121,7 +121,7 @@ Hay siete frentes que corren al mismo tiempo, y ninguno toca los archivos de otr
 
 **Cómo se integra el trabajo:**
 
-- **Primero, el PR #0 a `meridian`:** trae el arreglo del lockfile (`0cf26da`; sin él, `npm ci` falla en el CI de todos los PRs) y pone en `docs/hackmeridian-plan.md` y `docs/seyf-context.md` un aviso que apunte a este plan, porque las sesiones de Claude los leen desde `CLAUDE.md`.
+- **Primero, el PR #0 a `meridian`:** trae el arreglo del lockfile (`0cf26da`; sin él, `npm ci` falla en el CI de todos los PRs) y pone en `docs/historico/hackmeridian-plan.md` y `docs/seyf-context.md` un aviso que apunte a este plan, porque las sesiones de Claude los leen desde `CLAUDE.md`.
 - Cada frente trabaja en su rama `feat/<frente>`, que sale de `meridian`.
 - Todo entra por PR a `meridian`. A `main` no se hace push.
 - Antes de mergear: `npm run build` en verde y, para el contrato, `cargo test` en verde.

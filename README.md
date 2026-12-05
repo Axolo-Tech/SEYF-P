@@ -16,6 +16,7 @@ advanced today by our Soroban contract. No seed phrase, no XLM for fees.**
 [Contract spec](docs/contracts.md) ·
 [Deployments and hashes (Spanish)](soroban/DEPLOYMENTS.md) ·
 [HackMeridian scorecard](docs/hackmeridian-2026.md) ·
+[All docs](docs/README.md) ·
 [Español](README.es.md)
 
 ![Stellar mainnet](https://img.shields.io/badge/Stellar-mainnet-000?style=for-the-badge&logo=stellar)
@@ -211,4 +212,5 @@ with test funds only. That rail no longer operates. The Foundry contracts left t
 [`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts). The rest of the EVM code
 left the tree in December 2026. The pitch and demo video from that stage (June 2026) are still
 browsable at commit [`567873d`](https://github.com/Seyfert-Labs/SEYF-P/tree/567873d/docs); they do
-not describe the current product.
+not describe the current product. The plans and texts from that stage, and the plans that were
+replaced, are in [docs/historico](docs/historico/README.md) (Spanish).

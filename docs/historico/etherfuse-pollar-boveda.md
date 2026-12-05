@@ -1,3 +1,9 @@
+> **Bitácora histórica (junio de 2026).** Registra la integración de Etherfuse cuando SEYF tenía
+> dos rieles (Arbitrum/MXNB y Stellar). El código vigente está en `src/lib/etherfuse` y
+> `src/lib/seyf`; la rampa SPEI y los CETES funcionan solo en testnet y en mainnet se muestran
+> como «próximamente». Producto actual: [README](../../README.es.md). Otros históricos:
+> [índice](README.md).
+
 # Etherfuse + Pollar + Bóveda soberana — bitácora de implementación
 
 **Rama:** `etherfuse-kyc-stablebonds`
@@ -5,7 +11,7 @@
 **Fecha:** junio 2026
 **PR:** #4 → `main` (https://github.com/MarxMad/EthMex2026/pull/4)
 
-> Doc complementario de `docs/etherfuse-kyc-stablebonds.md` (estado general de la
+> Doc complementario de `docs/historico/etherfuse-kyc-stablebonds.md` (estado general de la
 > integración). Este archivo documenta específicamente la sesión donde movimos el
 > KYC a Perfil, hicimos Pollar headless y designamos una bóveda soberana.
 
@@ -189,7 +195,7 @@ pendiente a propósito.
 
 ## 10. Referencias
 
-- Doc general: `docs/etherfuse-kyc-stablebonds.md`
+- Doc general: `docs/historico/etherfuse-kyc-stablebonds.md`
 - [Etherfuse docs](https://docs.etherfuse.com/)
 - [Pollar docs](https://docs.pollar.xyz/)
 - PR: https://github.com/MarxMad/EthMex2026/pull/4

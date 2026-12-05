@@ -1,3 +1,8 @@
+> **Documento histórico (junio de 2026, etapa MXNB/Arbitrum).** No describe el producto actual,
+> que corre solo sobre Stellar: ver el [README](../../README.es.md) y la
+> [documentación vigente](../README.md). Se conserva como registro; el resto de los históricos
+> está en el [índice](README.md).
+
 ```markdown
 # MVP Scope: SEYF App
 
