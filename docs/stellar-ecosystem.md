@@ -52,7 +52,7 @@ firmantes, así una cuenta con multisig no se autentica con una firma suelta.
 | Challenge firmado por un impostor | `401` |
 | Token con la firma alterada | `401` |
 | Perfil/bóveda **ajena** con token válido (lectura y escritura) | `403` |
-| `POST /api/db/limits` sin token | `401` |
+| `POST /api/db/limits` sin token (ruta retirada en diciembre de 2026) | `401` |
 | Perfil propio con token | `200` |
 
 ---

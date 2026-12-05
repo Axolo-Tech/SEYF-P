@@ -144,25 +144,10 @@ export const store = {
     return LS.getStr(key("risk", wallet));
   },
 
-  // ---- CLABE ----
-  async getClabe(wallet: string): Promise<string | null> {
-    if (USE_DB) return (await jget<{ clabe: string | null }>(`/api/db/clabe?wallet=${wallet}`)).clabe;
-    return LS.getStr(key("clabe", wallet));
-  },
-  async setClabe(wallet: string, clabe: string) {
-    if (USE_DB) return void (await jpost("/api/db/clabe", { wallet, clabe }));
-    LS.setStr(key("clabe", wallet), clabe);
-  },
-
   // ---- Bancos (retiro) ----
   async listBanks(wallet: string): Promise<StoreBank[]> {
     if (USE_DB) return (await jget<{ banks: StoreBank[] }>(`/api/db/banks?wallet=${wallet}`)).banks ?? [];
     return LS.get<StoreBank[]>(key("banks", wallet), []);
-  },
-  async addBank(wallet: string, bank: StoreBank) {
-    if (USE_DB) return void (await jpost("/api/db/banks", { wallet, bank }));
-    const list = LS.get<StoreBank[]>(key("banks", wallet), []);
-    LS.set(key("banks", wallet), [...list.filter((b) => b.id !== bank.id), bank]);
   },
   async removeBank(wallet: string, id: string) {
     if (USE_DB) return void (await jdel(`/api/db/banks?wallet=${wallet}&id=${encodeURIComponent(id)}`));
@@ -207,32 +192,7 @@ export const store = {
     LS.set(key("conversions", wallet), [conversion, ...list.filter((c) => c.id !== conversion.id)]);
   },
 
-  // ---- Límites mensuales (depósito / retiro) ----
-  async getMonthlyUsage(wallet: string, period: string): Promise<{ deposit: number; withdraw: number }> {
-    if (USE_DB) {
-      return (
-        (await jget<{ usage: { deposit: number; withdraw: number } }>(`/api/db/limits?wallet=${wallet}&period=${period}`)).usage ?? {
-          deposit: 0,
-          withdraw: 0,
-        }
-      );
-    }
-    const all = LS.get<Record<string, { deposit: number; withdraw: number }>>(key("usage", wallet), {});
-    return all[period] ?? { deposit: 0, withdraw: 0 };
-  },
-  async addMonthlyUsage(wallet: string, period: string, kind: "deposit" | "withdraw", amount: number) {
-    if (USE_DB) return void (await jpost("/api/db/limits", { wallet, period, kind, amount }));
-    const all = LS.get<Record<string, { deposit: number; withdraw: number }>>(key("usage", wallet), {});
-    const cur = all[period] ?? { deposit: 0, withdraw: 0 };
-    all[period] = { ...cur, [kind]: cur[kind] + amount };
-    LS.set(key("usage", wallet), all);
-  },
-
   // ---- Bono ----
-  async getBonus(wallet: string): Promise<boolean> {
-    if (USE_DB) return Boolean((await jget<{ claimed: boolean }>(`/api/db/bonus?wallet=${wallet}`)).claimed);
-    return Boolean(LS.getStr(key("bonus", wallet)));
-  },
   async setBonus(wallet: string, amount: number, txId?: string) {
     if (USE_DB) return void (await jpost("/api/db/bonus", { wallet, amount, txId }));
     LS.setStr(key("bonus", wallet), "1");
