@@ -10,6 +10,7 @@ import { useWallet } from "@/components/wallet/WalletContext";
 import { usePendingTxns } from "@/hooks/usePendingTxns";
 import { useConversions, type Conversion } from "@/hooks/useConversions";
 import { useAssetPricesMxn } from "@/hooks/useAssetPricesMxn";
+import { quoteAgeLabel } from "@/lib/prices/mxn-quotes";
 import { useStellarTxns, type StellarOperation } from "@/hooks/useStellarTxns";
 import { useVaultsRail } from "@/hooks/useVaultsRail";
 import { useKycStatus } from "@/hooks/useKycStatus";
@@ -140,10 +141,13 @@ export function ScreenHome({ go }: { go: Go }) {
   // quote offramp de Etherfuse para CETES.
   // Activo de cada bóveda (en mainnet, USDC): su saldo viene en esa unidad, no en MXN.
   const vaultAssets = vaults.map((v) => ({ code: assetSymbolForPlan(v.planId).toUpperCase(), bal: v.bal }));
-  const { valueOf: mxnValueOf, hasPrice, loaded: pricesLoaded } = useAssetPricesMxn(
+  const { valueOf: mxnValueOf, hasPrice, staleSince, totalOf, checkedAt: quotesCheckedAt, loaded: pricesLoaded } = useAssetPricesMxn(
     [...new Set([...stellarAssets.map((a) => a.code), ...vaultAssets.map((a) => a.code)])],
     stellar.publicKey,
   );
+  // Total de todo lo que hay: distingue saldo cero, activos sin cotización (que no
+  // entran a la suma y se dicen) y cotizaciones que ya no son recientes.
+  const homeTotal = totalOf([...stellarAssets, ...vaultAssets], CORE_ASSETS);
   // "En bóveda" en MXN, igual que "Disponible", para poder sumarlos.
   const savedMxn = vaultAssets.reduce((s, a) => s + mxnValueOf(a.code, a.bal), 0);
   // Mientras no hay bóvedas leídas o precio en MXN, la tarjeta "Tu ahorro" muestra
@@ -152,10 +156,11 @@ export function ScreenHome({ go }: { go: Go }) {
   const savingsLoading = !vaultsReady || (savingsUnpriced && !pricesLoaded);
   // Ya respondió el servidor y falta la cotización de un activo de SEYF: el total en
   // pesos saldría en $0 o incompleto, así que se muestran los saldos en su unidad.
-  const noQuote =
-    vaultsReady &&
-    pricesLoaded &&
-    (savingsUnpriced || stellarAssets.some((a) => CORE_ASSETS.has(a.code) && !hasPrice(a.code)));
+  // También si ningún activo tiene precio: una wallet solo con EURC sin cotización
+  // mostraba $0.
+  const noQuote = vaultsReady && pricesLoaded && (savingsUnpriced || homeTotal.kind === "unpriced");
+  const totalMissing = homeTotal.kind === "total" ? homeTotal.missing : [];
+  const totalStaleSince = homeTotal.kind === "total" ? homeTotal.staleSince : null;
   // El patrimonio suma tres fuentes que llegan por separado (saldo Stellar, bóvedas,
   // precios). Pintarlo con la primera hacía que se viera bajo, subiera y luego
   // ajustara: se espera a tenerlas todas y se muestra una sola vez.
@@ -228,6 +233,16 @@ export function ScreenHome({ go }: { go: Go }) {
               {/* Número grande = patrimonio (crece a la tasa efectiva). Sin bóveda,
                   es el disponible puro y no crece. Mismo tamaño (56) que Ahorro. */}
               <GrowingAmount base={hasVault ? patrimonio : pesos} apy={blendedApy} size={heroAmountSize(hasVault ? patrimonio : pesos)} align="left" id="home-patrimonio" countUpOnMount={countUp} />
+              {realData && totalMissing.length > 0 && (
+                <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--txt-muted)" }}>
+                  No incluye {nativeTotals(totalMissing)}: sin cotización en MXN
+                </p>
+              )}
+              {realData && totalStaleSince != null && (
+                <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--txt-muted)" }}>
+                  Con la última cotización, {quoteAgeLabel(totalStaleSince, quotesCheckedAt)}
+                </p>
+              )}
             </div>
           )}
           {hasVault && !hide && !heroLoading && !noQuote && (
@@ -337,7 +352,13 @@ export function ScreenHome({ go }: { go: Go }) {
                 <div className="amt">
                   <div className="a num">{hide ? "••••" : FMT(a.bal, 2)}</div>
                   {/* lo que vale en pesos: el usuario mide todo en MXN */}
-                  {!hide && hasPrice(a.code) && <div className="s num">≈ ${FMT(mxnValueOf(a.code, a.bal), 0)} MXN</div>}
+                  {!hide && hasPrice(a.code) && (
+                    <div className="s num">
+                      ≈ ${FMT(mxnValueOf(a.code, a.bal), 0)} MXN
+                      {staleSince(a.code) != null && ` · ${quoteAgeLabel(staleSince(a.code)!, quotesCheckedAt)}`}
+                    </div>
+                  )}
+                  {!hide && !hasPrice(a.code) && pricesLoaded && <div className="s">Sin cotización</div>}
                 </div>
                 <Icon name="chevR" size={16} color="var(--txt-dim)" />
               </button>
@@ -385,7 +406,16 @@ export function ScreenHome({ go }: { go: Go }) {
         {/* ── 4. PROYECCIÓN — hasta el fondo, expandida e ilustrativa. Se coloca al
               final (y separada de "Mi ahorro") para no confundirse con un saldo de bóveda. ── */}
         <div className="sec-head" style={{ marginTop: 26 }}><h3>Proyección a futuro</h3></div>
-        <ProjectionCard current={savedMxn} apy={profileApy} />
+        {savingsUnpriced && pricesLoaded ? (
+          // Sin precio del ahorro, la proyección partiría de $0 o de un subtotal.
+          <div className="card" style={{ padding: "14px 16px" }}>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--txt-muted)" }}>
+              La proyección vuelve cuando haya cotización en MXN de tu ahorro ({nativeTotals(vaultAssets)}).
+            </p>
+          </div>
+        ) : (
+          <ProjectionCard current={savedMxn} apy={profileApy} />
+        )}
 
       </div>
       <div className="scroll-bottom" />
@@ -530,11 +560,12 @@ export function ScreenWallet({ go }: { go: Go }) {
   const loadingBal = realMode && !stellar.balancesLoaded;
   // Equivalencia en MXN solo si hay cotización: sin precio, `valueOf` devuelve 0 y
   // no debe confundirse con un saldo en cero.
-  const { valueOf: mxnValueOf, hasPrice, loaded: priceLoaded } = useAssetPricesMxn(
+  const { valueOf: mxnValueOf, hasPrice, staleSince, checkedAt: quotesCheckedAt, loaded: priceLoaded } = useAssetPricesMxn(
     realMode ? ["USDC"] : [],
     stellar.publicKey,
   );
   const usdcMxn = hasPrice("USDC") ? mxnValueOf("USDC", usdc) : null;
+  const usdcQuoteSince = staleSince("USDC");
   const refreshBal = wallet.refreshBalance;
 
   const onSuccess = () => {
@@ -560,7 +591,7 @@ export function ScreenWallet({ go }: { go: Go }) {
               </p>
               <p className="num" style={{ margin: "10px 0 0", fontSize: 15, color: "var(--txt-muted)" }}>
                 {usdcMxn != null
-                  ? `≈ $${FMT(usdcMxn, 2)} MXN`
+                  ? `≈ $${FMT(usdcMxn, 2)} MXN${usdcQuoteSince != null ? ` · última cotización, ${quoteAgeLabel(usdcQuoteSince, quotesCheckedAt)}` : ""}`
                   : priceLoaded
                     ? "Sin cotización en MXN por ahora"
                     : "Consultando cotización…"}
