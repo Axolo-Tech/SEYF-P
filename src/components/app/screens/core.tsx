@@ -3,12 +3,10 @@
 /* SEYF: pantallas core (Onboarding, Inicio, Disponible, detalle de movimiento) */
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui";
-import { TopBar, SubHeader, TxnRow, PendingTxnRow, ConvTxnRow } from "../shared";
+import { TopBar, SubHeader, TxnRow } from "../shared";
 import { TXNS, FMT, txnDecimals, type Txn } from "../data";
 import type { Go } from "../nav";
 import { useWallet } from "@/components/wallet/WalletContext";
-import { usePendingTxns } from "@/hooks/usePendingTxns";
-import { useConversions, type Conversion } from "@/hooks/useConversions";
 import { useAssetPricesMxn } from "@/hooks/useAssetPricesMxn";
 import { quoteAgeLabel } from "@/lib/prices/mxn-quotes";
 import { useStellarTxns, type StellarOperation } from "@/hooks/useStellarTxns";
@@ -101,8 +99,6 @@ export function ScreenHome({ go }: { go: Go }) {
   const wallet = useWallet();
   const stellar = useSeyfStellarWallet();
   const stellarTxns = useStellarTxns(stellar.publicKey ?? undefined);
-  const pend = usePendingTxns(wallet.address);
-  const conv = useConversions(wallet.address);
   // Mismo hook que Ahorro (bóvedas Stellar/DeFindex) para que "En bóveda" del home coincida
   // con el saldo real reconciliado de la pantalla de Ahorro (mismo hook, misma fuente).
   const { vaults, totalSaved, ready: vaultsReady } = useVaultsRail(wallet.address);
@@ -118,11 +114,6 @@ export function ScreenHome({ go }: { go: Go }) {
     if (id) { try { return planById(id).apy; } catch {} }
     return weightedApy;
   })();
-
-  // Retira pendientes ya confirmados en Stellar (o expirados).
-  useEffect(() => {
-    pend.reconcile(opsForReconcile(stellarTxns.ops));
-  }, [stellarTxns.ops, pend.reconcile]);
 
   const realData = wallet.enabled && wallet.authenticated;
 
@@ -378,7 +369,7 @@ export function ScreenHome({ go }: { go: Go }) {
           </div>
           <div style={{ marginTop: 6 }}>
           {realData ? (
-            pend.pending.length === 0 && conv.conversions.length === 0 && stellarTxns.ops.length === 0 ? (
+            stellarTxns.ops.length === 0 ? (
               stellarTxns.loading ? (
                 <div style={{ display: "flex", justifyContent: "center", padding: "18px 0" }}>
                   <span className="spin" style={{ color: "var(--accent)" }} />
@@ -393,8 +384,7 @@ export function ScreenHome({ go }: { go: Go }) {
               )
             ) : (
               <div className="list">
-                {pend.pending.map((p) => <PendingTxnRow key={p.id} p={p} />)}
-                {mergeRecent(conv.conversions.filter((c) => !pend.pending.some((p) => p.ref === c.id)), stellarTxns.ops, go, 3)}
+                {recentRows(stellarTxns.ops, go, 3)}
               </div>
             )
           ) : (
@@ -446,32 +436,12 @@ function heroAmountSize(value: number) {
   return 40;
 }
 
-/* Operaciones Stellar en la forma que compara `usePendingTxns.reconcile`
-   (dirección, monto y hora). Las de la propia cuenta ("self") no aplican. */
-function opsForReconcile(ops: StellarOperation[]) {
-  return ops.flatMap((op) =>
-    op.direction === "self" ? [] : [{ direction: op.direction, value: op.amount, timestamp: op.createdAt }],
-  );
-}
-
-/* Fusiona conversiones guardadas + operaciones de la cuenta Stellar en una
-   lista ordenada por fecha (más reciente primero). */
-function mergeRecent(
-  conversions: Conversion[],
-  stellarOps: StellarOperation[],
-  go?: Go,
-  limit?: number,
-) {
-  const rows: { key: string; ts: number; node: React.ReactNode }[] = [
-    ...conversions.map((c) => ({ key: c.id, ts: c.createdAt, node: <ConvTxnRow key={c.id} c={c} /> })),
-    ...stellarOps.map((op) => ({
-      key: `st_${op.id}`,
-      ts: op.createdAt,
-      node: <TxnRow key={`st_${op.id}`} t={stellarOpToRow(op)} go={go} />,
-    })),
-  ];
-  rows.sort((a, b) => b.ts - a.ts);
-  return (limit != null ? rows.slice(0, limit) : rows).map((r) => r.node);
+/* Operaciones de la cuenta Stellar ordenadas por fecha (más reciente primero). */
+function recentRows(stellarOps: StellarOperation[], go?: Go, limit?: number) {
+  const rows = [...stellarOps].sort((a, b) => b.createdAt - a.createdAt);
+  return (limit != null ? rows.slice(0, limit) : rows).map((op) => (
+    <TxnRow key={`st_${op.id}`} t={stellarOpToRow(op)} go={go} />
+  ));
 }
 
 /* ---------------- WALLET (saldo líquido en USDC · historial Stellar) ---------------- */
@@ -544,13 +514,7 @@ export function ScreenWallet({ go }: { go: Go }) {
   const wallet = useWallet();
   const stellar = useSeyfStellarWallet();
   const stellarTxns = useStellarTxns(stellar.publicKey ?? undefined);
-  const pend = usePendingTxns(wallet.address);
-  const conv = useConversions(wallet.address);
   const [modal, setModal] = useState<null | "deposit" | "send">(null);
-
-  useEffect(() => {
-    pend.reconcile(opsForReconcile(stellarTxns.ops));
-  }, [stellarTxns.ops, pend.reconcile]);
 
   const realMode = wallet.enabled && wallet.authenticated;
   // `wallet.balance` es el USDC líquido de la cuenta Stellar (PollarBridge), en su
@@ -628,7 +592,7 @@ export function ScreenWallet({ go }: { go: Go }) {
 
         <div className="sec-head" style={{ marginTop: realMode ? 26 : undefined }}><h3>Movimientos</h3><span className="link" onClick={() => onSuccess()}>Actualizar</span></div>
         <div className="card" style={{ padding: "4px 18px" }}>
-          {realMode && pend.pending.length === 0 && conv.conversions.length === 0 && stellarTxns.ops.length === 0 ? (
+          {realMode && stellarTxns.ops.length === 0 ? (
             stellarTxns.loading ? (
               <div style={{ display: "flex", justifyContent: "center", padding: "18px 0" }}><span className="spin" style={{ color: "var(--accent)" }} /></div>
             ) : (
@@ -636,9 +600,8 @@ export function ScreenWallet({ go }: { go: Go }) {
             )
           ) : (
             <div className="list">
-              {realMode && pend.pending.map((p) => <PendingTxnRow key={p.id} p={p} />)}
               {realMode
-                ? mergeRecent(conv.conversions.filter((c) => !pend.pending.some((p) => p.ref === c.id)), stellarTxns.ops, go)
+                ? recentRows(stellarTxns.ops, go)
                 : TXNS.map((t) => <TxnRow key={t.id} t={t} go={go} />)}
             </div>
           )}

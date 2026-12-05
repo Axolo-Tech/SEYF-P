@@ -23,21 +23,6 @@ export interface StoreVault {
   /** Último guardado del saldo (ms). Ancla del "money timer" al recargar. */
   updatedAt?: number;
 }
-export interface StoreBank {
-  id: string;
-  tag: string;
-  clabe: string;
-  recipient_legal_name: string;
-}
-export interface StoreConversion {
-  id: string;
-  from: string;
-  to: string;
-  amountFrom: number;
-  amountTo: number;
-  oid?: string;
-  createdAt: number;
-}
 
 const key = (ns: string, addr?: string) => `seyf_${ns}_${(addr ?? "anon").toLowerCase()}`;
 
@@ -144,17 +129,6 @@ export const store = {
     return LS.getStr(key("risk", wallet));
   },
 
-  // ---- Bancos (retiro) ----
-  async listBanks(wallet: string): Promise<StoreBank[]> {
-    if (USE_DB) return (await jget<{ banks: StoreBank[] }>(`/api/db/banks?wallet=${wallet}`)).banks ?? [];
-    return LS.get<StoreBank[]>(key("banks", wallet), []);
-  },
-  async removeBank(wallet: string, id: string) {
-    if (USE_DB) return void (await jdel(`/api/db/banks?wallet=${wallet}&id=${encodeURIComponent(id)}`));
-    const list = LS.get<StoreBank[]>(key("banks", wallet), []);
-    LS.set(key("banks", wallet), list.filter((b) => b.id !== id));
-  },
-
   // ---- Bóvedas ----
   async listVaults(wallet: string): Promise<StoreVault[]> {
     if (USE_DB) {
@@ -179,17 +153,6 @@ export const store = {
     if (USE_DB) return void (await jdel(`/api/db/vaults?wallet=${wallet}&id=${id}`));
     const list = LS.get<StoreVault[]>(key("vaults", wallet), []);
     LS.set(key("vaults", wallet), list.filter((v) => v.id !== id));
-  },
-
-  // ---- Conversiones de divisas (FX vía Bitso) ----
-  async listConversions(wallet: string): Promise<StoreConversion[]> {
-    if (USE_DB) return (await jget<{ conversions: StoreConversion[] }>(`/api/db/conversions?wallet=${wallet}`)).conversions ?? [];
-    return LS.get<StoreConversion[]>(key("conversions", wallet), []);
-  },
-  async addConversion(wallet: string, conversion: StoreConversion) {
-    if (USE_DB) return void (await jpost("/api/db/conversions", { wallet, conversion }));
-    const list = LS.get<StoreConversion[]>(key("conversions", wallet), []);
-    LS.set(key("conversions", wallet), [conversion, ...list.filter((c) => c.id !== conversion.id)]);
   },
 
   // ---- Bono ----

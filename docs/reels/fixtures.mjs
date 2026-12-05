@@ -12,7 +12,6 @@ FIX.push({ api: /^\/api\/db\/vaults$/, body: () => ({ vaults: OPTS.vaults === "n
 ] }) });
 // APY en vivo del vault Meru en mainnet (5.2 % el 2026-11-28, /api/defindex/vault-info)
 FIX.push({ api: /^\/api\/defindex\/vault-info$/, body: () => ({ vaultAddress: "CCA2ZJP5BVRXYTQH4FAGHCAUMRYCXVC4CRYC2NXHWMR7TIVX36U7F5HR", planId: "moderado", strategyId: "usdc", assetSymbol: "USDC", apy: 5.2, apyLoaded: true }) });
-FIX.push({ api: /^\/api\/db\/conversions$/, body: () => ({ conversions: [] }) });
 FIX.push({ api: /^\/api\/db\/profile$/, body: () => ({ profile: { wallet: PK, fullName: "Ana", riskProfile: "moderado", email: "ana@seyf.mx" }, ok: true }) });
 FIX.push({ api: /^\/api\/seyf\/kyc\/status$/, body: () => ({ ok: true, kyc: { status: "approved", approvedAt: new Date(now - 90 * day).toISOString(), customerId: "demo", walletPublicKey: PK } }) });
 FIX.push({ api: /^\/api\/prices\/mxn$/, body: () => ({ prices: { USDC: 17.42, XLM: 6.1, CETES: 10.86, TESOURO: 3.21, USTRY: 18.9, GILTS: 23.4, EUROB: 20.2 }, sources: {}, at: Date.now() }) });

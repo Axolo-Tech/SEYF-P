@@ -60,31 +60,6 @@ async function ensureProfile(wallet: string) {
     .upsert({ wallet_address: wallet }, { onConflict: "wallet_address", ignoreDuplicates: true });
 }
 
-// ---------- Cuentas bancarias (retiro) ----------
-export interface BankRow {
-  id: string;
-  tag: string;
-  clabe: string;
-  recipient_legal_name: string;
-}
-
-export async function listBanks(wallet: string): Promise<BankRow[]> {
-  const sb = getSupabase();
-  if (!sb) return [];
-  const { data } = await sb
-    .from("bank_accounts")
-    .select("id, tag, clabe, recipient_legal_name")
-    .eq("wallet_address", wallet)
-    .order("created_at", { ascending: true });
-  return (data as BankRow[]) ?? [];
-}
-
-export async function removeBank(wallet: string, id: string) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await sb.from("bank_accounts").delete().eq("wallet_address", wallet).eq("id", id);
-}
-
 // ---------- Bóvedas ----------
 export interface VaultRow {
   id: string;
@@ -293,55 +268,6 @@ export async function setBonusClaimed(wallet: string, amount: number, txId?: str
   await sb
     .from("bonus_claims")
     .upsert({ wallet_address: wallet, amount, tx_id: txId ?? null }, { onConflict: "wallet_address" });
-}
-
-// ---------- Conversiones de divisas (FX vía Bitso) ----------
-export interface ConversionRow {
-  id: string;
-  from: string;
-  to: string;
-  amountFrom: number;
-  amountTo: number;
-  oid?: string;
-  createdAt: number;
-}
-
-export async function listConversions(wallet: string): Promise<ConversionRow[]> {
-  const sb = getSupabase();
-  if (!sb) return [];
-  const { data } = await sb
-    .from("conversions")
-    .select("id, from_code, to_code, amount_from, amount_to, oid, created_at")
-    .eq("wallet_address", wallet)
-    .order("created_at", { ascending: false });
-  return (data ?? []).map((c) => ({
-    id: c.id,
-    from: c.from_code,
-    to: c.to_code,
-    amountFrom: Number(c.amount_from),
-    amountTo: Number(c.amount_to),
-    oid: c.oid ?? undefined,
-    createdAt: new Date(c.created_at).getTime(),
-  }));
-}
-
-export async function addConversion(wallet: string, c: ConversionRow) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await ensureProfile(wallet);
-  await sb.from("conversions").upsert(
-    {
-      id: c.id,
-      wallet_address: wallet,
-      from_code: c.from,
-      to_code: c.to,
-      amount_from: c.amountFrom,
-      amount_to: c.amountTo,
-      oid: c.oid ?? null,
-      created_at: new Date(c.createdAt).toISOString(),
-    },
-    { onConflict: "id" },
-  );
 }
 
 // ---------- Rate limits (reemplaza Redis) ----------
