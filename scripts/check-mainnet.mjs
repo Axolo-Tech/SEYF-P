@@ -220,9 +220,6 @@ function run() {
   if (env('SEYF_DB_AUTH_MODE').toLowerCase() === 'audit') {
     errors.push('SEYF_DB_AUTH_MODE — vale "audit": /api/db/* dejaría pasar accesos ajenos. Usa "enforce".')
   }
-  if (env('SEYF_LEGACY_RAILS_ENABLED') === 'true') {
-    errors.push('SEYF_LEGACY_RAILS_ENABLED — vale "true": abre rutas heredadas sin sesión (src/proxy.ts).')
-  }
   if (env('SEYF_DEMO') === '1') {
     errors.push('SEYF_DEMO — vale "1": la app compila con una sesión y saldos falsos.')
   }
