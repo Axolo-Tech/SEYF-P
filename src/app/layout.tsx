@@ -37,7 +37,7 @@ const siteUrl =
 
 const title = "SEYF — Super app de finanzas";
 const description =
-  "Pesos digitales, bonos de gobierno y bóvedas de ahorro. Integración Bitso Business / Juno (MXNB).";
+  "SEYF es una app de ahorro para México. Ahorra en USDC sobre Stellar y consulta tu rendimiento y los adelantos disponibles.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
