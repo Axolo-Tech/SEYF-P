@@ -11,14 +11,14 @@ import dynamic from "next/dynamic";
 import { BondPicker, COIN_GRADIENT, CoinSphere, coinKind } from "../BondCoins";
 import { SubHeader, AvatarButton } from "../shared";
 import { IS_MAINNET } from "@/lib/rails";
-import { FMT, RISK_PROFILES, planByApy, planById, projectSavings, loadRiskProfile, type VaultPlan, type RiskLevel, type AllocationSlice } from "../data";
+import { FMT, planById, projectSavings, loadRiskProfile, type RiskLevel } from "../data";
 import { GrowingAmount, YieldRate } from "../GrowingAmount";
 import { MoneyInput, formatWithCommas } from "../MoneyInput";
 import type { Go } from "../nav";
 import { useWallet } from "@/components/wallet/WalletContext";
 import { usePollar } from "@pollar/react";
-import { useVaultsRail, MAX_VAULTS, STELLAR_RAIL, type UserVault } from "@/hooks/useVaultsRail";
-import { isPlanUnlocked, STELLAR_VAULTS_ONCHAIN } from "@/lib/defindex/vaults";
+import { useVaultsRail, MAX_VAULTS, type UserVault } from "@/hooks/useVaultsRail";
+import { STELLAR_VAULTS_ONCHAIN } from "@/lib/defindex/vaults";
 import { inferPlanIdForVault, inferStrategyForVault } from "@/lib/defindex/catalog";
 import { useDefindexStrategies, type DefindexStrategyLive } from "@/hooks/useDefindexStrategies";
 import { useStellarConnect } from "../StellarConnectGate";
@@ -38,107 +38,14 @@ function fmtApy(apy: number | null | undefined): string {
   return apy != null && Number.isFinite(apy) ? `${FMT(apy, 1)}%` : "—";
 }
 
-/* ---------------- DONUT CHART ---------------- */
-const DONUT_R = 68;
-const DONUT_CIRC = 2 * Math.PI * DONUT_R;
-const DONUT_GAP = 3;
-
-function DonutChart({ slices }: { slices: AllocationSlice[] }) {
-  const reduced = useReducedMotion();
-  // Offset acumulado sin reasignar variables en render (regla react-hooks).
-  const segments = slices.map((s, i) => {
-    const dash = Math.max(0, (s.pct / 100) * DONUT_CIRC - DONUT_GAP);
-    const offset = slices.slice(0, i).reduce((acc, x) => acc + (x.pct / 100) * DONUT_CIRC, 0);
-    return { ...s, dash, offset };
-  });
-
-  return (
-    <svg viewBox="0 0 160 160" width={160} height={160} style={{ display: "block", margin: "0 auto", overflow: "visible" }}>
-      <circle cx={80} cy={80} r={DONUT_R} fill="none" stroke="var(--surface-2)" strokeWidth={24} />
-      {segments.map((seg, i) => (
-        <motion.circle
-          key={i}
-          cx={80}
-          cy={80}
-          r={DONUT_R}
-          fill="none"
-          stroke={seg.color}
-          strokeWidth={24}
-          strokeDashoffset={-seg.offset}
-          strokeLinecap="butt"
-          // Draw-in escalonado: cada segmento se "dibuja" de 0 a su longitud.
-          initial={reduced ? false : { strokeDasharray: `0 ${DONUT_CIRC}` }}
-          animate={{ strokeDasharray: `${seg.dash} ${DONUT_CIRC}` }}
-          transition={{ duration: 0.7, delay: 0.1 + i * 0.13, ease: [0.22, 1, 0.36, 1] }}
-          style={{ transform: "rotate(-90deg)", transformOrigin: "80px 80px" }}
-        />
-      ))}
-      <text x={80} y={75} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: 11, fill: "var(--txt-muted)", fontFamily: "inherit" }}>
-        composición
-      </text>
-      <text x={80} y={92} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: 13, fill: "var(--txt)", fontWeight: 800, fontFamily: "inherit" }}>
-        {slices.length} activos
-      </text>
-    </svg>
-  );
-}
-
 /* ---------------- AHORRO (BÓVEDAS) ---------------- */
 const RISK_COLOR: Record<RiskLevel, string> = { Bajo: "var(--accent)", Medio: "#F5A623", Alto: "var(--neg)" };
-const riskIcon = (r: RiskLevel): string => (r === "Alto" ? "trend" : r === "Medio" ? "chart" : "shield");
 
 function RiskBadge({ risk }: { risk: RiskLevel }) {
   return (
     <span className="pos-pill" style={{ background: "transparent", border: `1px solid ${RISK_COLOR[risk]}`, color: RISK_COLOR[risk] }}>
       Riesgo {risk.toLowerCase()}
     </span>
-  );
-}
-
-/** Tile con icono según el riesgo del plan (para tarjetas de estrategia). */
-function PlanTile({ risk, size = 46 }: { risk: RiskLevel; size?: number }) {
-  return (
-    <span
-      style={{
-        width: size, height: size, borderRadius: size * 0.3, flexShrink: 0,
-        background: "var(--surface-2)", border: "1px solid var(--line)", color: RISK_COLOR[risk],
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}
-    >
-      <Icon name={riskIcon(risk)} size={size * 0.46} />
-    </span>
-  );
-}
-
-
-function PlanCard({ plan, onPick, recommended, locked }: { plan: VaultPlan; onPick: () => void; recommended?: boolean; locked?: boolean }) {
-  return (
-    <div
-      className="card bond-card"
-      onClick={locked ? undefined : onPick}
-      style={{
-        cursor: locked ? "default" : "pointer",
-        border: recommended ? "1px solid var(--accent)" : undefined,
-        background: recommended ? "var(--accent-soft)" : undefined,
-        opacity: locked ? 0.55 : 1,
-      }}
-    >
-      <PlanTile risk={plan.risk} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <p style={{ margin: 0, fontWeight: 800, fontSize: 16 }}>{plan.name}</p>
-          {locked
-            ? <span className="pos-pill" style={{ background: "var(--surface-2)", color: "var(--txt-muted)" }}><Icon name="lock" size={11} /> Próximamente</span>
-            : recommended && <span className="pos-pill"><Icon name="star" size={11} /> Para ti</span>}
-        </div>
-        <p style={{ margin: "3px 0 0", fontSize: 12, color: "var(--txt-muted)" }}>{plan.exposure}</p>
-        <div style={{ marginTop: 6 }}><RiskBadge risk={plan.risk} /></div>
-      </div>
-      <div className="yield" style={{ textAlign: "right" }}>
-        <div className="num" style={{ fontWeight: 800, fontSize: 20, color: "var(--accent)" }}>{FMT(plan.apy, 1)}%</div>
-        <div className="lb">anual</div>
-      </div>
-    </div>
   );
 }
 
@@ -152,11 +59,10 @@ function VaultCard({
   index?: number;
   strategyLabel?: string;
 }) {
-  const strat = STELLAR_RAIL ? inferStrategyForVault(v) : null;
-  const plan = strat ? planById(strat.planId) : (v.planId ? planById(v.planId) : planByApy(v.apy));
+  const strat = inferStrategyForVault(v);
   // APY efectivo para que el saldo crezca en vivo aunque la bóveda guarde apy 0.
-  const effApy = v.apy > 0 ? v.apy : strat ? strat.apyTarget : plan.apy;
-  const kind = strat ? coinKind(strat) : "other";
+  const effApy = v.apy > 0 ? v.apy : strat.apyTarget;
+  const kind = coinKind(strat);
   const [c1, c2] = COIN_GRADIENT[kind];
   return (
     <motion.div
@@ -173,9 +79,9 @@ function VaultCard({
       <span className="vc-ring" />
       <div className="vc-top">
         <p className="vc-nm">{v.nm}</p>
-        <span className="vc-chip">{strat?.assetSymbol ?? strategyLabel ?? plan.name} · {FMT(effApy, 1)}%</span>
+        <span className="vc-chip">{strat.assetSymbol} · {FMT(effApy, 1)}%</span>
       </div>
-      <p style={{ margin: "4px 0 0", fontSize: 12, opacity: 0.75 }}>{strategyLabel ?? strat?.name ?? plan.name}</p>
+      <p style={{ margin: "4px 0 0", fontSize: 12, opacity: 0.75 }}>{strategyLabel ?? strat.name}</p>
       <div className="vc-bal">
         <p className="k">En tu bóveda</p>
         <GrowingAmount base={v.bal} apy={effApy} size={30} align="left" color="#fff" id={`vault-${v.id}`} anchorMs={v.updatedAt} />
@@ -192,7 +98,7 @@ export function ScreenVaults({ go }: { go: Go }) {
   const [createError, setCreateError] = useState<string | null>(null);
   const { strategies, byPlanId } = useDefindexStrategies();
   const [opening, setOpening] = useState(false);
-  const [creating, setCreating] = useState<null | { stellar?: DefindexStrategyLive; evmPlan?: VaultPlan }>(null);
+  const [creating, setCreating] = useState<null | { stellar?: DefindexStrategyLive }>(null);
   const [recId] = useState<string | null>(() => loadRiskProfile());
   const recPlan = recId ? planById(recId) : null;
 
@@ -210,11 +116,8 @@ export function ScreenVaults({ go }: { go: Go }) {
   // y, en su defecto, el de referencia del catálogo. Evita que el APY salga 0/—.
   const effectiveApy = (v: UserVault): number => {
     if (v.apy > 0) return v.apy;
-    if (STELLAR_RAIL) {
-      const s = byPlanId(inferPlanIdForVault(v));
-      return (s?.apy ?? inferStrategyForVault(v).apyTarget) || 0;
-    }
-    return v.apy;
+    const s = byPlanId(inferPlanIdForVault(v));
+    return (s?.apy ?? inferStrategyForVault(v).apyTarget) || 0;
   };
 
   const weightedApy =
@@ -234,12 +137,12 @@ export function ScreenVaults({ go }: { go: Go }) {
   // (y no el array `vaults`, que es una referencia nueva en cada refresco de saldo)
   // evita que el efecto re-consulte /positions en cada tick: ese re-fetch, sumado al
   // rate-limit del endpoint (a veces responde vacío), hacía parpadear la tarjeta verde.
-  const coveredKey = STELLAR_RAIL ? vaults.map((v) => inferPlanIdForVault(v)).sort().join(",") : "";
+  const coveredKey = vaults.map((v) => inferPlanIdForVault(v)).sort().join(",");
 
   useEffect(() => {
     // Gate en `ready`: antes de que carguen las bóvedas el set `covered` está vacío
     // y TODA posición on-chain parece huérfana → la tarjeta verde aparece y se borra.
-    if (!STELLAR_RAIL || !pollarOk || !pollarPk || !ready) {
+    if (!pollarOk || !pollarPk || !ready) {
       // Reset intencional al desconectar/no-listo: limpia huérfanos obsoletos.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setOrphanOnchain([]);
@@ -253,7 +156,7 @@ export function ScreenVaults({ go }: { go: Go }) {
         setOrphanOnchain(rows.filter((p) => p.underlyingBalance > 0 && !covered.has(p.planId)));
       })
       .catch(() => setOrphanOnchain([]));
-  }, [STELLAR_RAIL, pollarOk, pollarPk, ready, coveredKey]);
+  }, [pollarOk, pollarPk, ready, coveredKey]);
 
   const handleCreate = async (name: string, strategy: DefindexStrategyLive) => {
     setOpening(true);
@@ -270,16 +173,6 @@ export function ScreenVaults({ go }: { go: Go }) {
       setCreating(null);
     } catch (e) {
       setCreateError(e instanceof Error ? e.message : "No se pudo crear la bóveda. Intenta de nuevo.");
-    } finally {
-      setOpening(false);
-    }
-  };
-
-  const handleCreateEvm = async (name: string, plan: VaultPlan) => {
-    setOpening(true);
-    try {
-      await addVault({ nm: name.trim() || plan.name, goal: 0, apy: plan.apy, color: plan.color });
-      setCreating(null);
     } finally {
       setOpening(false);
     }
@@ -334,14 +227,12 @@ export function ScreenVaults({ go }: { go: Go }) {
             <Icon name="info" size={20} color="var(--txt-muted)" />
             <p style={{ margin: 0, fontSize: 12, color: "var(--txt-muted)", lineHeight: 1.45 }}>
               Puedes planear tu estrategia. <b style={{ color: "var(--txt)" }}>Fondear con dinero real</b>{" "}
-              {STELLAR_RAIL
-                ? "se activa al conectar tu wallet (verifica tu identidad en Perfil)."
-                : "se activa al conectar el contrato on-chain."}
+              se activa al conectar tu wallet (verifica tu identidad en Perfil).
             </p>
           </div>
         )}
 
-        {STELLAR_RAIL && orphanOnchain.length > 0 && (
+        {orphanOnchain.length > 0 && (
           <div className="card" style={{ marginTop: 14, padding: "14px 16px", background: "var(--surface-2)", border: "1px solid var(--accent)" }}>
             <p style={{ margin: 0, fontSize: 13, fontWeight: 800, color: "var(--txt)" }}>
               Tienes saldo invertido sin bóveda asignada
@@ -375,7 +266,7 @@ export function ScreenVaults({ go }: { go: Go }) {
           </div>
         )}
 
-        {STELLAR_RAIL && ready && !sessionOk && (
+        {ready && !sessionOk && (
           <div className="card" style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12, background: "var(--surface-2)" }}>
             <Icon name="info" size={20} color="var(--txt-muted)" />
             <p style={{ margin: 0, fontSize: 12, color: "var(--txt-muted)", lineHeight: 1.45 }}>
@@ -413,7 +304,7 @@ export function ScreenVaults({ go }: { go: Go }) {
                 v={v}
                 go={go}
                 index={i}
-                strategyLabel={STELLAR_RAIL ? (byPlanId(inferPlanIdForVault(v))?.name ?? inferStrategyForVault(v).name) : undefined}
+                strategyLabel={byPlanId(inferPlanIdForVault(v))?.name ?? inferStrategyForVault(v).name}
               />
             ))}
             {!atCap && (
@@ -429,27 +320,15 @@ export function ScreenVaults({ go }: { go: Go }) {
           </p>
         )}
 
-        {/* Activos de ahorro (Stellar) o perfiles de riesgo (EVM) */}
+        {/* Activos de ahorro y lo que paga hoy cada uno */}
         <div className="sec-head" style={{ marginTop: 24 }}>
-          <h3>{STELLAR_RAIL ? "Tasas de hoy" : "Estrategias de ahorro"}</h3>
+          <h3>Tasas de hoy</h3>
         </div>
-        {STELLAR_RAIL && (
-          <p style={{ margin: "0 2px 12px", fontSize: 12.5, color: "var(--txt-muted)", lineHeight: 1.5 }}>
-            Lo que paga hoy cada activo. Cambia con el mercado.
-          </p>
-        )}
-        {!STELLAR_RAIL && (
-          <p style={{ margin: "0 2px 14px", fontSize: 13, color: "var(--txt-muted)", lineHeight: 1.5 }}>
-            {recPlan ? (
-              <>Según tu perfil te recomendamos <b style={{ color: "var(--accent)" }}>{recPlan.name}</b>.</>
-            ) : (
-              <>Cada perfil ajusta tu mezcla de instrumentos soberanos según tu horizonte.</>
-            )}
-          </p>
-        )}
+        <p style={{ margin: "0 2px 12px", fontSize: 12.5, color: "var(--txt-muted)", lineHeight: 1.5 }}>
+          Lo que paga hoy cada activo. Cambia con el mercado.
+        </p>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {STELLAR_RAIL
-            ? offered.length > 0 && (
+          {offered.length > 0 && (
                 // Lista informativa de tasas (la elección con monedas vive solo en "Nueva bóveda").
                 // Tocar una fila hace lo mismo que antes el botón "Abrir bóveda en …".
                 <div className="card rate-list">
@@ -479,23 +358,11 @@ export function ScreenVaults({ go }: { go: Go }) {
                     );
                   })}
                 </div>
-              )
-            : RISK_PROFILES.map((p) => {
-                const locked = !isPlanUnlocked(p.id);
-                return (
-                  <PlanCard
-                    key={p.id}
-                    plan={p}
-                    locked={locked}
-                    recommended={!locked && recPlan?.id === p.id}
-                    onPick={atCap || locked ? () => {} : () => setCreating({ evmPlan: p })}
-                  />
-                );
-              })}
+              )}
         </div>
       </div>
       <div className="scroll-bottom" />
-      {creating && STELLAR_RAIL && (
+      {creating && (
         <Portal>
           <CreateVaultModalStellar
             preset={creating.stellar ?? defaultStrategy}
@@ -508,17 +375,6 @@ export function ScreenVaults({ go }: { go: Go }) {
             onOpenExisting={(v) => { setCreating(null); go("boveda", v); }}
             onClose={() => { setCreating(null); setCreateError(null); }}
             onCreate={handleCreate}
-          />
-        </Portal>
-      )}
-      {creating && !STELLAR_RAIL && (
-        <Portal>
-          <CreateVaultModalEvm
-            preset={creating.evmPlan ?? (recPlan && isPlanUnlocked(recPlan.id) ? recPlan : RISK_PROFILES[0])}
-            recId={recId}
-            busy={opening}
-            onClose={() => setCreating(null)}
-            onCreate={handleCreateEvm}
           />
         </Portal>
       )}
@@ -631,81 +487,6 @@ function CreateVaultModalStellar({
   );
 }
 
-/** Crear bóveda EVM: nombre + perfil de riesgo. */
-function CreateVaultModalEvm({
-  preset, recId, busy, onClose, onCreate,
-}: {
-  preset?: VaultPlan;
-  recId: string | null;
-  busy: boolean;
-  onClose: () => void;
-  onCreate: (name: string, plan: VaultPlan) => void;
-}) {
-  const [name, setName] = useState("");
-  const defaultId =
-    preset && isPlanUnlocked(preset.id) ? preset.id
-    : recId && isPlanUnlocked(recId) ? recId
-    : RISK_PROFILES.find((p) => isPlanUnlocked(p.id))?.id ?? RISK_PROFILES[0].id;
-  const [planId, setPlanId] = useState<string>(defaultId);
-  const plan = planById(planId);
-  return (
-    <div className="modal-overlay" onClick={busy ? undefined : onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-grab" />
-        <p className="modal-title">Nueva bóveda</p>
-        <p className="modal-sub" style={{ marginTop: 2 }}>Ponle nombre y elige su estrategia.</p>
-
-        <span className="field-label" style={{ marginTop: 14 }}>Nombre</span>
-        <input
-          className="input"
-          placeholder="Ej. Fondo de emergencia, Viaje, Enganche…"
-          value={name}
-          maxLength={32}
-          onChange={(e) => setName(e.target.value)}
-        />
-
-        <span className="field-label" style={{ marginTop: 16 }}>Estrategia</span>
-        <div style={{ display: "grid", gap: 8 }}>
-          {RISK_PROFILES.map((p) => {
-            const active = p.id === planId;
-            const locked = !isPlanUnlocked(p.id);
-            return (
-              <button
-                key={p.id}
-                type="button"
-                disabled={locked}
-                onClick={() => !locked && setPlanId(p.id)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 12, textAlign: "left", padding: 12, borderRadius: 14,
-                  cursor: locked ? "default" : "pointer",
-                  opacity: locked ? 0.5 : 1,
-                  border: active ? "1px solid var(--accent)" : "1px solid var(--line)",
-                  background: active ? "var(--accent-soft)" : "var(--surface-2)",
-                }}
-              >
-                <PlanTile risk={p.risk} size={40} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ margin: 0, fontWeight: 800, fontSize: 14.5, display: "flex", alignItems: "center", gap: 6 }}>
-                    {p.name}
-                    {locked && <span style={{ fontSize: 10.5, fontWeight: 700, color: "var(--txt-muted)", display: "inline-flex", alignItems: "center", gap: 3 }}><Icon name="lock" size={10} /> Próximamente</span>}
-                  </p>
-                  <p style={{ margin: "2px 0 0", fontSize: 11.5, color: "var(--txt-muted)" }}>Riesgo {p.risk.toLowerCase()} · {p.horizon}</p>
-                </div>
-                <span className="num" style={{ fontWeight: 800, fontSize: 16, color: "var(--accent)" }}>{FMT(p.apy, 1)}%</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <button className="btn btn-primary" style={{ marginTop: 18 }} disabled={busy} onClick={() => onCreate(name, plan)}>
-          {busy ? <span className="spin" /> : <><Icon name="plus" size={18} /> Crear bóveda</>}
-        </button>
-        <button className="btn btn-ghost" style={{ marginTop: 12 }} onClick={onClose} disabled={busy}>Cancelar</button>
-      </div>
-    </div>
-  );
-}
-
 /* ---------------- VAULT DETAIL ---------------- */
 export function ScreenVaultDetail({ go, ctx }: { go: Go; ctx?: unknown }) {
   const wallet = useWallet();
@@ -713,11 +494,11 @@ export function ScreenVaultDetail({ go, ctx }: { go: Go; ctx?: unknown }) {
   const { byPlanId } = useDefindexStrategies();
   const ctxV = ctx as UserVault | undefined;
   const v = vaults.find((x) => x.id === ctxV?.id) ?? ctxV;
-  const resolvedPlanId = STELLAR_RAIL && v ? inferPlanIdForVault(v) : undefined;
+  const resolvedPlanId = v ? inferPlanIdForVault(v) : undefined;
   // `liveStrategy` (del hook) trae el APY en vivo; si no hay, caemos al catálogo.
-  const liveStrategy = STELLAR_RAIL && v ? byPlanId(resolvedPlanId) : undefined;
+  const liveStrategy = v ? byPlanId(resolvedPlanId) : undefined;
   const defindexStrategy =
-    liveStrategy ?? (STELLAR_RAIL && v ? inferStrategyForVault(v) : undefined);
+    liveStrategy ?? (v ? inferStrategyForVault(v) : undefined);
   const liveApy =
     liveStrategy?.apy != null && Number.isFinite(liveStrategy.apy)
       ? liveStrategy.apy
@@ -729,20 +510,20 @@ export function ScreenVaultDetail({ go, ctx }: { go: Go; ctx?: unknown }) {
   // filas de saldo (aún cargando o sin conectar) no se conoce y no se limita.
   const stellar = useSeyfStellarWallet();
   const walletRow = stellar.assetBalances.find((b) => (b.code || "").toUpperCase() === vaultAsset.toUpperCase());
-  const walletAvailable = STELLAR_RAIL && stellar.assetBalances.length > 0 ? Number(walletRow?.balance ?? 0) : undefined;
+  const walletAvailable = stellar.assetBalances.length > 0 ? Number(walletRow?.balance ?? 0) : undefined;
 
   // Adelanto (`seyf_advance`): al abrirlo, las acciones del vault pasan al
   // contrato en garantía, así que el saldo de la bóveda ya es solo lo libre.
   const retiro = useAppRetiro();
   const advPos = retiro?.ctx.data.advance.data?.position ?? null;
   const advStatus = retiro?.ctx.data.advance.data?.unlockStatus ?? null;
-  const isAdvanceVault = Boolean(STELLAR_RAIL && defindexStrategy?.assetSymbol === "USDC");
+  const isAdvanceVault = defindexStrategy?.assetSymbol === "USDC";
   const advanceDebt = isAdvanceVault && advPos ? unitsToNumber(toBigInt(advPos.advance)) : 0;
   const advanceEscrow = isAdvanceVault && advPos ? unitsToNumber(toBigInt(advStatus?.valueNow ?? advPos.valueAtOpen)) : 0;
   const { ensureConnected } = useStellarConnect();
-  // En el riel Stellar se puede abonar/retirar si la vault está configurada,
-  // aunque Pollar aún no esté conectada: la conexión se pide al hacer la acción.
-  const canFund = onchain || (STELLAR_RAIL && STELLAR_VAULTS_ONCHAIN);
+  // Se puede abonar/retirar si la vault está configurada, aunque Pollar aún
+  // no esté conectada: la conexión se pide al hacer la acción.
+  const canFund = onchain || STELLAR_VAULTS_ONCHAIN;
 
   const [action, setAction] = useState<null | "abonar" | "retirar">(null);
   const [advance, setAdvance] = useState(false);
@@ -781,7 +562,7 @@ export function ScreenVaultDetail({ go, ctx }: { go: Go; ctx?: unknown }) {
             animate={reduced ? undefined : { scale: [1, 1.18, 1], opacity: [0.45, 0.85, 0.45] }}
             transition={reduced ? undefined : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
           />
-          {STELLAR_RAIL && defindexStrategy && (
+          {defindexStrategy && (
             <p style={{ position: "relative", margin: "0 0 8px", fontSize: 12, color: "rgba(255,255,255,.75)" }}>
               Activo · <b style={{ color: "#fff" }}>{defindexStrategy.name}</b>
             </p>
@@ -791,7 +572,7 @@ export function ScreenVaultDetail({ go, ctx }: { go: Go; ctx?: unknown }) {
             <GrowingAmount base={v.bal} apy={liveApy} size={56} color="#fff" id={`vault-${v.id}`} anchorMs={v.updatedAt} countUpOnMount />
           </div>
           <p style={{ position: "relative", fontSize: 13.5, color: "rgba(255,255,255,.75)", margin: "10px 0 0" }}>
-            {STELLAR_RAIL ? `${vaultAsset} en bóveda` : "MXN en bóveda"}
+            {`${vaultAsset} en bóveda`}
           </p>
           {v.bal > 0 && liveApy > 0 && (
             <div style={{ position: "relative", marginTop: 12, display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -810,7 +591,7 @@ export function ScreenVaultDetail({ go, ctx }: { go: Go; ctx?: unknown }) {
         </div>
 
         {/* Activo de la bóveda */}
-        {STELLAR_RAIL && defindexStrategy && (
+        {defindexStrategy && (
           <>
               <div className="card" style={{ marginTop: 16, textAlign: "left" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -834,61 +615,6 @@ export function ScreenVaultDetail({ go, ctx }: { go: Go; ctx?: unknown }) {
           </>
         )}
 
-        {!STELLAR_RAIL && (() => {
-          const plan = v.planId ? planById(v.planId) : planByApy(v.apy);
-          return (
-            <>
-              <div className="card" style={{ marginTop: 16, textAlign: "left" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <PlanTile risk={plan.risk} size={42} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontWeight: 800, fontSize: 15 }}>{plan.name}</p>
-                    <p style={{ margin: "3px 0 0", fontSize: 12, color: "var(--txt-muted)" }}>{plan.exposure}</p>
-                  </div>
-                  <RiskBadge risk={plan.risk} />
-                </div>
-                <div className="divider" />
-                <p style={{ margin: 0, fontSize: 13, color: "var(--txt-muted)", lineHeight: 1.5 }}>{plan.structured}</p>
-              </div>
-              {v.bal > 0 && (
-                <div className="card" style={{ marginTop: 14, textAlign: "left", background: "var(--accent-soft)", border: "none" }}>
-                  <p style={{ margin: "8px 0 6px", fontSize: 12, color: "var(--txt-muted)", lineHeight: 1.45 }}>
-                    Manteniendo tu saldo a {FMT(v.apy, 1)}% anual, podrías retirar:
-                  </p>
-                  {[1, 5, 10, 20].map((yrs, i) => (
-                    <div key={yrs} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderTop: i === 0 ? "none" : "1px solid var(--line)" }}>
-                      <span style={{ fontSize: 13, color: "var(--txt-muted)" }}>En {yrs} {yrs === 1 ? "año" : "años"}</span>
-                      <span className="num" style={{ fontSize: 16, fontWeight: 800, color: "var(--accent)" }}>${FMT(projectSavings(v.bal, 0, v.apy, yrs), 0)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          );
-        })()}
-
-        {/* Composición (solo riel EVM) */}
-        {!STELLAR_RAIL && (() => {
-          const plan = v.planId ? planById(v.planId) : planByApy(v.apy);
-          if (!plan.allocation?.length) return null;
-          return (
-            <div className="card" style={{ marginTop: 16, textAlign: "left" }}>
-              <p className="eyebrow" style={{ marginBottom: 14 }}>Composición</p>
-              <DonutChart slices={plan.allocation} />
-              <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-                {plan.allocation.map((s) => (
-                  <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: "50%", background: s.color, flexShrink: 0 }} />
-                    <span style={{ flex: 1, fontSize: 13, color: "var(--txt)" }}>{s.label}</span>
-                    <span className="num" style={{ fontSize: 13, fontWeight: 700, color: "var(--txt-muted)", minWidth: 36, textAlign: "right" }}>{s.pct}%</span>
-                    <span className="num" style={{ fontSize: 12, color: "var(--accent)", minWidth: 52, textAlign: "right" }}>{FMT(s.apy, 1)}% est.</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-
         {busy && (
           <div className="card" style={{ marginTop: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, background: "var(--accent-soft)", border: "none" }}>
             <span className="spin" style={{ color: "var(--accent)" }} />
@@ -901,9 +627,7 @@ export function ScreenVaultDetail({ go, ctx }: { go: Go; ctx?: unknown }) {
         </div>
         {!canFund && (
           <p style={{ margin: "12px 4px 0", fontSize: 12, color: "var(--txt-dim)", lineHeight: 1.5, textAlign: "center" }}>
-            {STELLAR_RAIL
-              ? "Configura tu bóveda para abonar y retirar."
-              : "Abonar y retirar se activan al conectar el contrato on-chain."}
+            Configura tu bóveda para abonar y retirar.
           </p>
         )}
         {/* Adelanto — acción de liquidez sobre el ahorro para el retiro. Cotizar,
@@ -1403,13 +1127,13 @@ function VaultAmountModal({ mode, vault, assetSymbol = "MXN", locked = 0, maxDep
               placeholder="0"
               value={amount}
               onChange={setAmount}
-              aria-label={`Monto en ${STELLAR_RAIL ? assetSymbol : "MXN"}`}
+              aria-label={`Monto en ${assetSymbol}`}
               autoFocus
               // el ancho sigue al número para que el "$" quede pegado
               style={{ width: `${(formatWithCommas(amount) || "0").length + 0.6}ch` }}
             />
           </div>
-          <div className="ax-sym">{STELLAR_RAIL ? assetSymbol : "MXN"}</div>
+          <div className="ax-sym">{assetSymbol}</div>
           {max > 0 && Number.isFinite(max) && (
             <div className="quick-amts">
               {[0.25, 0.5].map((f) => (
