@@ -35,7 +35,12 @@ export async function checkRateLimit(cfg: RateLimitConfig): Promise<RateLimitRes
       return { allowed: false, retryAfterSec }
     }
     return { allowed: true, remaining: Math.max(0, cfg.limit - hits) }
-  } catch {
+  } catch (err) {
+    // Sin contador la solicitud pasa, como antes; ahora queda en los registros.
+    // Rechazar aquí espera a confirmar que el despliegue cuenta (ver #78 y #80).
+    // Solo se registra el endpoint: la llave incluye la IP del cliente.
+    const endpoint = cfg.key.slice(cfg.key.lastIndexOf(':') + 1)
+    console.error(`[rate-limit] ${endpoint}: no se pudo contar, la solicitud pasa:`, err instanceof Error ? err.message : err)
     return { allowed: true, remaining: 1 }
   }
 }

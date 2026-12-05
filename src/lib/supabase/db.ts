@@ -556,31 +556,56 @@ export async function getMonthlyUsage(wallet: string, period: string): Promise<M
 }
 
 // ---------- Rate limits (reemplaza Redis) ----------
+// PostgREST responde PGRST202 cuando la función no existe en la base.
+const RPC_NOT_FOUND = "PGRST202";
+
+/**
+ * Suma un intento al contador y devuelve el total de la ventana. Lanza un error
+ * si no puede contarlo; quien llama decide si deja pasar la solicitud.
+ */
 export async function bumpRateLimitBucket(
   bucketKey: string,
   windowSec: number,
 ): Promise<{ hits: number; expiresAt: string }> {
   const sb = getSupabase();
+  if (!sb) throw new Error("Supabase sin configurar (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)");
+
+  // Una sola sentencia en la base: dos solicitudes simultáneas cuentan dos.
+  const { data, error } = await sb.rpc("bump_rate_limit", { p_key: bucketKey, p_window_sec: windowSec });
+  if (!error) {
+    const row = (Array.isArray(data) ? data[0] : data) as { hits?: unknown; expires_at?: unknown } | null;
+    const hits = Number(row?.hits);
+    if (!Number.isFinite(hits) || typeof row?.expires_at !== "string") {
+      throw new Error("bump_rate_limit devolvió una fila inesperada");
+    }
+    return { hits, expiresAt: row.expires_at };
+  }
+  if (error.code !== RPC_NOT_FOUND) throw new Error(`bump_rate_limit: ${error.message}`);
+
+  // Base sin la función de database/schema.sql: lectura y escritura por separado.
+  // Cuenta en serie, pero dos solicitudes simultáneas pueden registrar un solo intento.
   const now = Date.now();
   const expiresAt = new Date(now + windowSec * 1000).toISOString();
-  if (!sb) return { hits: 1, expiresAt };
-
-  const { data: row } = await sb
+  const read = await sb
     .from("rate_limit_buckets")
     .select("hits, expires_at")
     .eq("bucket_key", bucketKey)
     .maybeSingle();
+  if (read.error) throw new Error(`rate_limit_buckets: ${read.error.message}`);
+  const row = read.data;
 
   if (!row || new Date(row.expires_at).getTime() <= now) {
-    await sb.from("rate_limit_buckets").upsert(
+    const { error: writeError } = await sb.from("rate_limit_buckets").upsert(
       { bucket_key: bucketKey, hits: 1, expires_at: expiresAt },
       { onConflict: "bucket_key" },
     );
+    if (writeError) throw new Error(`rate_limit_buckets: ${writeError.message}`);
     return { hits: 1, expiresAt };
   }
 
   const hits = Number(row.hits) + 1;
-  await sb.from("rate_limit_buckets").update({ hits }).eq("bucket_key", bucketKey);
+  const { error: writeError } = await sb.from("rate_limit_buckets").update({ hits }).eq("bucket_key", bucketKey);
+  if (writeError) throw new Error(`rate_limit_buckets: ${writeError.message}`);
   return { hits, expiresAt: row.expires_at };
 }
 

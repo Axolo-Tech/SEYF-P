@@ -50,6 +50,32 @@ SUPABASE_SERVICE_ROLE_KEY=<service_role_key>          # NUNCA en el cliente
 | `advance_sessions` | Estado del cálculo de adelanto (payload jsonb) | `customer_id` | flujo de adelanto |
 | `onramp_locks` | Lock distribuido para evitar órdenes onramp concurrentes | `customer_id` | `/api/seyf/etherfuse/order/onramp` |
 
+## Contador del rate limit
+
+`bump_rate_limit(p_key, p_window_sec)` suma un intento en una sola sentencia y
+devuelve `hits` y `expires_at`. La llama `bumpRateLimitBucket` en
+`src/lib/supabase/db.ts`; solo `service_role` puede ejecutarla.
+
+- **Proyecto que ya existe:** volver a ejecutar `schema.sql` crea la función sin
+  tocar los datos. Mientras no exista, el servidor lee y luego escribe, y con
+  solicitudes simultáneas puede perder intentos.
+- **Si el contador falla** (sin Supabase, sin tabla o sin permisos), la solicitud
+  pasa y el error queda en los registros con el prefijo `[rate-limit]`, sin la IP.
+
+Para repetir la prueba de concurrencia en un Postgres desechable (nunca en producción):
+
+```bash
+psql "$URL" -c "create role anon; create role authenticated; create role service_role;"
+psql "$URL" -f database/schema.sql
+pgbench -n -c 20 -j 4 -t 50 -f database/tests/rate-limit-bump.sql "$URL"
+psql "$URL" -c "select hits from public.rate_limit_buckets where bucket_key = 'pgbench'"   # 1000
+
+# Comparación con el método anterior, leer y luego escribir:
+psql "$URL" -c "insert into public.rate_limit_buckets values ('pgbench-anterior', 0, now() + interval '1 hour')"
+pgbench -n -c 20 -j 4 -t 50 -f database/tests/rate-limit-leer-escribir.sql "$URL"
+psql "$URL" -c "select hits from public.rate_limit_buckets where bucket_key = 'pgbench-anterior'" # menos de 1000
+```
+
 ## Money timer (saldo que crece en pantalla)
 
 La UI **no** escribe el saldo cada segundo. Guarda `vaults.balance` (saldo real) y

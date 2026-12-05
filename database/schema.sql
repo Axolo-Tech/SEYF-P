@@ -199,6 +199,23 @@ create table if not exists public.rate_limit_buckets (
 );
 create index if not exists rate_limit_buckets_expires_idx on public.rate_limit_buckets(expires_at);
 
+-- Suma un intento al contador en una sola sentencia. Dos solicitudes simultáneas
+-- cuentan dos: leer y luego escribir desde el servidor podía perder una.
+-- Si la ventana ya venció, el contador vuelve a 1 con una ventana nueva.
+-- La llama bumpRateLimitBucket (src/lib/supabase/db.ts) con service_role.
+create or replace function public.bump_rate_limit(p_key text, p_window_sec int)
+returns table (hits int, expires_at timestamptz)
+language sql
+set search_path = ''
+as $$
+  insert into public.rate_limit_buckets as b (bucket_key, hits, expires_at)
+  values (p_key, 1, now() + make_interval(secs => p_window_sec))
+  on conflict (bucket_key) do update
+    set hits       = case when b.expires_at <= now() then 1 else b.hits + 1 end,
+        expires_at = case when b.expires_at <= now() then excluded.expires_at else b.expires_at end
+  returning b.hits, b.expires_at;
+$$;
+
 create table if not exists public.advance_sessions (
   customer_id text primary key,
   payload     jsonb not null,
@@ -230,6 +247,10 @@ begin
     execute format('revoke all on table public.%I from anon, authenticated', t);
   end loop;
 end $$;
+
+-- Las funciones de public son ejecutables por cualquiera salvo que se revoque.
+revoke all on function public.bump_rate_limit(text, int) from public, anon, authenticated;
+grant execute on function public.bump_rate_limit(text, int) to service_role;
 
 
 -- ─────────────────────────────────────────────────────────────────────────────
