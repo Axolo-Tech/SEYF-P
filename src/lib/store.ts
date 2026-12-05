@@ -75,8 +75,7 @@ const LS = {
 
 // Las rutas /api/db/* exigen sesión SEP-10: el token va en cada llamada y la
 // wallet se reescribe con la cuenta Stellar que firmó. Así la clave de los
-// datos es siempre la identidad probada, no la dirección que pase la pantalla
-// (que en el riel Privy es una dirección EVM imposible de probar con SEP-10).
+// datos es siempre la identidad probada, no la dirección que pase la pantalla.
 async function sessionWalletUrl(url: string): Promise<string> {
   const account = await awaitSeyfAuthAccount();
   if (!account) return url;
