@@ -229,5 +229,7 @@ cambió durante el evento: [docs/hackmeridian-2026.md](docs/hackmeridian-2026.md
 **Versión anterior.** Antes de Stellar, SEYF funcionó sobre Arbitrum con MXNB, Privy y contratos
 de Foundry, solo con fondos de prueba. Ese riel ya no opera. Los contratos de Foundry salieron del
 árbol en [#68](https://github.com/Seyfert-Labs/SEYF-P/pull/68) y siguen consultables en el commit
-[`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts). El código EVM que aún
-queda se retira por partes y no se usa en producción.
+[`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts). El resto del código EVM
+salió del árbol en diciembre de 2026. El pitch y el video demo de esa etapa (junio de 2026) siguen
+consultables en el commit [`567873d`](https://github.com/Seyfert-Labs/SEYF-P/tree/567873d/docs); no
+describen el producto actual.
