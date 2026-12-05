@@ -8,7 +8,6 @@ import { CARD_TXNS, FMT } from "../data";
 import type { Go } from "../nav";
 import { useWallet } from "@/components/wallet/WalletContext";
 import { StellarAccountCard } from "../StellarAccountCard";
-import { useUserBanks } from "@/hooks/useUserBanks";
 import { useKycStatus } from "@/hooks/useKycStatus";
 import { RiskProfileSection } from "../RiskQuiz";
 import { useSeyfStellarWallet } from "@/lib/seyf/use-seyf-stellar-wallet";
@@ -153,10 +152,6 @@ export function ScreenCard({ go }: { go: Go }) {
 }
 
 /* ---------------- PERFIL / SEGURIDAD ---------------- */
-function maskClabe(clabe: string) {
-  return `${clabe.slice(0, 6)} •••• •••• ${clabe.slice(-4)}`;
-}
-
 export function ScreenProfile({ go }: { go: Go }) {
   const wallet = useWallet();
   const pollar = usePollar();
@@ -164,7 +159,6 @@ export function ScreenProfile({ go }: { go: Go }) {
   const kyc = useKycStatus();
   // Sin correo en la sesión no se inventa uno: se muestra un texto neutro.
   const email = wallet.email || "Cuenta SEYF";
-  const { list: banks, remove: removeBank } = useUserBanks(wallet.address);
 
   return (
     <div className="screen screen-enter">
@@ -237,7 +231,7 @@ export function ScreenProfile({ go }: { go: Go }) {
         )}
 
         {/* ── Cuentas bancarias guardadas antes (solo consulta y borrado) ── */}
-        {!SPEI_ENABLED ? (
+        {!SPEI_ENABLED && (
           <>
             <p className="eyebrow" style={{ margin: "26px 0 12px" }}>Cuentas bancarias</p>
             <div className="card" style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -247,42 +241,7 @@ export function ScreenProfile({ go }: { go: Go }) {
               </p>
             </div>
           </>
-        ) : banks.length > 0 && (<>
-        <p className="eyebrow" style={{ margin: "26px 0 12px" }}>Cuentas bancarias</p>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {banks.map((b) => (
-            <div key={b.id} className="card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{
-                width: 44, height: 44, borderRadius: 13, flexShrink: 0,
-                background: "var(--accent-soft)", color: "var(--accent)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <Icon name="bank" size={22} />
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontWeight: 800, fontSize: 14 }}>{b.tag}</p>
-                <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--txt-muted)" }}>
-                  {b.recipient_legal_name}
-                </p>
-                <p className="num" style={{ margin: "2px 0 0", fontSize: 12, color: "var(--txt-dim)" }}>
-                  {maskClabe(b.clabe)}
-                </p>
-              </div>
-              <button
-                style={{
-                  background: "none", border: "none", cursor: "pointer",
-                  padding: 8, color: "var(--txt-dim)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                }}
-                onClick={() => removeBank(b.id)}
-                aria-label="Eliminar cuenta"
-              >
-                <Icon name="trash" size={18} />
-              </button>
-            </div>
-          ))}
-        </div>
-        </>)}
+        )}
 
         <p className="eyebrow" style={{ margin: "26px 0 12px" }}>Seguridad</p>
         <div className="card" style={{ padding: 6 }}>

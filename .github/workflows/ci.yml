@@ -36,7 +36,7 @@ jobs:
           NEXT_PUBLIC_STELLAR_NETWORK: testnet
           NEXT_TELEMETRY_DISABLED: '1'
 
-      # Informativo mientras se salda la deuda de lint (6 errores al 5-dic-2026,
+      # Informativo mientras se salda la deuda de lint (4 errores al 5-dic-2026,
       # todos de react-hooks). No bloquea el pipeline todavía: quitar
       # `continue-on-error` cuando `npm run lint` quede en verde.
       - name: Lint (informational)

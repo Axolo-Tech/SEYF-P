@@ -6,9 +6,6 @@ import { Icon } from "./ui";
 import { FMT, txnDecimals, type Txn } from "./data";
 import type { Go, Screen } from "./nav";
 import { useWallet } from "@/components/wallet/WalletContext";
-import type { Conversion } from "@/hooks/useConversions";
-
-const curLabel = (code: string) => code;
 
 /* Color del icono según el tipo de movimiento. Cada tipo tiene su tinte para
    distinguirlos de un vistazo (no solo por el icono). */
@@ -114,49 +111,6 @@ export function Money({
       {cents && <span style={{ opacity: 0.5 }}>.{dec}</span>}
       <span style={{ fontSize: "0.62em", opacity: 0.55, marginLeft: 5, fontWeight: 600 }}>{cur}</span>
     </span>
-  );
-}
-
-/* fila de transacción pendiente (optimistic UI · confirmando on-chain) */
-export function PendingTxnRow({ p }: { p: { kind: "deposit" | "send" | "convert"; dir?: "in" | "out"; amount: number } }) {
-  const pos = p.kind === "deposit" || (p.kind === "convert" && p.dir === "in");
-  const title = p.kind === "deposit" ? "Depósito" : p.kind === "send" ? "Envío" : "Intercambio";
-  return (
-    <div className="lrow" style={{ opacity: 0.92 }}>
-      <div className="ava" style={{ background: "var(--surface-3)" }}>
-        <span className="spin" style={{ width: 18, height: 18, color: "var(--accent)" }} />
-      </div>
-      <div className="mid">
-        <p className="ti">{title}</p>
-        <p className="su" style={{ color: "var(--accent-2)" }}>Pendiente · confirmando…</p>
-      </div>
-      <div className="amt">
-        <div className="a" style={{ color: pos ? "var(--accent)" : "var(--txt)" }}>
-          {pos ? "+" : "−"}<span className="num">${FMT(p.amount, 2)}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* fila de conversión de divisas (ejecutada en Bitso) */
-export function ConvTxnRow({ c }: { c: Conversion }) {
-  return (
-    <div className="lrow">
-      <div className="ava" style={{ background: TINT.swap.bg, color: TINT.swap.color, borderColor: "transparent" }}>
-        <Icon name="swap" size={20} />
-      </div>
-      <div className="mid">
-        <p className="ti">Intercambio</p>
-        <p className="su">{curLabel(c.from)} → {curLabel(c.to)}</p>
-      </div>
-      <div className="amt">
-        <div className="a num" style={{ color: "var(--accent)" }}>
-          +{FMT(c.amountTo, 2)} <span style={{ fontSize: "0.62em", opacity: 0.6, fontWeight: 600 }}>{curLabel(c.to)}</span>
-        </div>
-        <div className="s num">−{FMT(c.amountFrom, 2)} {curLabel(c.from)}</div>
-      </div>
-    </div>
   );
 }
 
