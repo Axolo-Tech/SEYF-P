@@ -141,6 +141,19 @@ Plantilla: `.env.example`. Nombres que lee el código Stellar:
 
 Etherfuse tiene sus propias variables (`ETHERFUSE_*`); búscalas en su módulo.
 
+## Herramientas de agentes
+
+- `.mcp.json` registra el MCP de Supabase para Claude Code. El `project_ref` limita
+  la sesión a un proyecto y desactiva las herramientas de cuenta. Sale de la
+  variable `SUPABASE_PROJECT_REF` del entorno con el que arranca Claude Code; sin
+  ella se usa el proyecto de SEYF. Un fork exporta la suya. El acceso pide
+  OAuth con Supabase: el identificador no es una credencial.
+- `.agents/skills/` trae dos skills de `supabase/agent-skills` (`supabase` y
+  `supabase-postgres-best-practices`), fijadas en `skills-lock.json`. El lock y
+  las skills van juntos: si se quita o actualiza una, se cambian los dos.
+- Las skills de Stellar viven en `.claude/skills/`, fuera de git
+  (`scripts/install-stellar-skills.sh`).
+
 ## Comandos
 
 ```bash
