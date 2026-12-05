@@ -3,7 +3,7 @@
 // Conexión "just-in-time" de la wallet Stellar (Pollar).
 //
 // En vez de un botón "Conectar wallet" suelto (redundante, ya que el usuario
-// inició sesión con Privy), la wallet Stellar se conecta EN EL MOMENTO de la
+// entró con su correo), la wallet Stellar se conecta EN EL MOMENTO de la
 // acción de dinero (abonar/retirar/…): se presenta como una confirmación de
 // seguridad de la operación. Reusa el mismo OTP headless de Pollar del KYC.
 //

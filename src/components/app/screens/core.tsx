@@ -103,7 +103,7 @@ export function ScreenHome({ go }: { go: Go }) {
   const stellarTxns = useStellarTxns(stellar.publicKey ?? undefined);
   const pend = usePendingTxns(wallet.address);
   const conv = useConversions(wallet.address);
-  // Riel correcto (Stellar/DeFindex o EVM) para que "En bóveda" del home coincida
+  // Mismo hook que Ahorro (bóvedas Stellar/DeFindex) para que "En bóveda" del home coincida
   // con el saldo real reconciliado de la pantalla de Ahorro (mismo hook, misma fuente).
   const { vaults, totalSaved, ready: vaultsReady } = useVaultsRail(wallet.address);
   const kyc = useKycStatus();

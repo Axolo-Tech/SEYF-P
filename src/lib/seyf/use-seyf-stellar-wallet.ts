@@ -140,10 +140,10 @@ function phaseFromAuth(step: AuthState['step']): StellarEnrollPhase {
 
 /**
  * Wallet Stellar embebida (Pollar) manejada de forma headless: el enrolamiento
- * se conduce desde la UI de SEYF con el mismo correo de la sesión Privy, sin
+ * se conduce desde la UI de SEYF con el correo que escribe el usuario, sin
  * abrir el modal de Pollar. El usuario solo captura una vez el código OTP que
- * recibe por correo; la sesión persiste después. Esta wallet es donde Etherfuse
- * acredita los bonos (detalle de implementación; nunca se expone al usuario).
+ * recibe por correo; la sesión persiste después. Es la wallet de la app: ahí
+ * viven el USDC y el ahorro, y en testnet Etherfuse acredita los CETES.
  */
 export function useSeyfStellarWallet() {
   // Pollar ≥0.12: la wallet viene en `wallet.address` y el saldo se refresca sin argumentos.
@@ -332,7 +332,7 @@ export function useSeyfStellarWallet() {
     }
   }, [getClient])
 
-  /** Envía el código OTP al correo (mismo de Privy). Headless: no abre modal. */
+  /** Envía el código OTP al correo. Headless: no abre modal. */
   const sendCode = useCallback(async (email: string) => {
     startEmailFlow(email)
   }, [startEmailFlow])

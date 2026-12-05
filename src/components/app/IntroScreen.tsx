@@ -29,7 +29,7 @@ export function IntroScreen({ onStart, onLogin }: { onStart: () => void; onLogin
   const reduced = useReducedMotion();
   const [skip, setSkip] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  // la secuencia arranca cuando el hilo principal queda libre (tras hidratar Privy/Pollar);
+  // la secuencia arranca cuando el hilo principal queda libre (tras hidratar Pollar);
   // si arrancara antes, los primeros cuadros se perderían en celulares lentos
   const [go, setGo] = useState(false);
   const instant = skip || !!reduced;
