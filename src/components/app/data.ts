@@ -320,15 +320,55 @@ export function recommendPlan(totalScore: number): VaultPlan {
   return planById("crecimiento");
 }
 
-/* Persistencia del perfil de riesgo.
-   - localStorage: lectura síncrona rápida (UI).
-   - Supabase (via store): persiste entre dispositivos cuando el usuario está autenticado. */
+/* Persistencia del perfil de riesgo, por cuenta Stellar.
+   - localStorage: lectura síncrona rápida (UI), con una clave por cuenta para que
+     dos cuentas en el mismo navegador no compartan el perfil.
+   - Supabase (via store): fuente del perfil de cada cuenta entre dispositivos.
+   Sin sesión (modo de muestra) se usa la clave sin cuenta. */
 const RISK_KEY = "seyf_risk_profile";
+/** Cuenta de la sesión abierta: al recargar, se lee su perfil antes de que vuelva la sesión. */
+const RISK_ACCOUNT_KEY = "seyf_risk_profile_account";
+// undefined = aún no se lee de localStorage; null = sin sesión.
+let activeAccount: string | null | undefined;
+/** Se emite en window cuando cambia la cuenta o llega su perfil desde Supabase. */
+export const RISK_PROFILE_EVENT = "seyf:risk-profile";
+
+function notifyRiskProfile() {
+  if (typeof window === "undefined") return;
+  try { window.dispatchEvent(new Event(RISK_PROFILE_EVENT)); } catch {}
+}
+
+function lsGet(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+
+function lsSet(key: string, value: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (value == null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {}
+}
+
+function riskKey(account: string | null): string {
+  return account ? `${RISK_KEY}:${account}` : RISK_KEY;
+}
+
+function currentAccount(): string | null {
+  if (activeAccount === undefined) activeAccount = lsGet(RISK_ACCOUNT_KEY);
+  return activeAccount;
+}
+
+/** Fija la cuenta cuyo perfil se lee y guarda; null al cerrar sesión. */
+export function setRiskProfileAccount(address: string | null) {
+  activeAccount = address;
+  lsSet(RISK_ACCOUNT_KEY, address);
+  notifyRiskProfile();
+}
 
 export function saveRiskProfile(planId: string, address?: string) {
-  if (typeof window !== "undefined") {
-    try { window.localStorage.setItem(RISK_KEY, planId); } catch {}
-  }
+  lsSet(riskKey(address ?? currentAccount()), planId);
   if (address) {
     // Fire-and-forget: no bloquea la UI.
     import("@/lib/store").then(({ store }) => void store.setRiskProfile(address, planId));
@@ -336,17 +376,21 @@ export function saveRiskProfile(planId: string, address?: string) {
 }
 
 export function loadRiskProfile(): string | null {
-  if (typeof window === "undefined") return null;
-  try { return window.localStorage.getItem(RISK_KEY); } catch { return null; }
+  return lsGet(riskKey(currentAccount()));
 }
 
-/** Carga el risk_profile desde Supabase y lo siembra en localStorage si no estaba. */
+/**
+ * Abre la cuenta y trae su perfil. Lo guardado en Supabase para esa cuenta manda
+ * sobre lo del navegador; si no hay nada remoto, queda lo local de esa misma cuenta.
+ */
 export async function syncRiskProfile(address: string): Promise<string | null> {
+  setRiskProfileAccount(address);
   const { store } = await import("@/lib/store");
   const remote = await store.getRiskProfile(address);
-  if (remote && !loadRiskProfile()) {
-    try { window.localStorage.setItem(RISK_KEY, remote); } catch {}
+  if (remote) {
+    lsSet(riskKey(address), remote);
+    notifyRiskProfile();
   }
-  return remote ?? loadRiskProfile();
+  return remote ?? lsGet(riskKey(address));
 }
 

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { WalletCtx, type WalletState } from "./WalletContext";
 import { useSeyfStellarWallet } from "@/lib/seyf/use-seyf-stellar-wallet";
 import { store } from "@/lib/store";
-import { syncRiskProfile } from "@/components/app/data";
+import { setRiskProfileAccount, syncRiskProfile } from "@/components/app/data";
 
 /** El SDK de Pollar no expone el correo de la sesión: lo guardamos al entrar. */
 const EMAIL_KEY = "seyf-login-email";
@@ -53,6 +53,8 @@ export default function PollarBridge({ children }: { children: React.ReactNode }
     } catch {
       /* nada que limpiar */
     }
+    // La siguiente cuenta que entre en este navegador no hereda el perfil de riesgo.
+    setRiskProfileAccount(null);
     void logoutStellar();
   }, [logoutStellar]);
 
