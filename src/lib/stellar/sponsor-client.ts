@@ -7,10 +7,11 @@
 
 import type { PollarClient } from '@pollar/core'
 import { pollarSignXdr } from '@/lib/pollar/client-api'
+import { apiErrorMessage } from '@/lib/seyf/api-error-message'
 import { seyfAuthHeaders } from '@/lib/stellar/auth-token'
 
-type XdrResponse = { xdr?: string; exists?: boolean; error?: string }
-type SubmitResponse = { txHash?: string; successful?: boolean; error?: string }
+type XdrResponse = { xdr?: string; exists?: boolean; error?: unknown }
+type SubmitResponse = { txHash?: string; successful?: boolean; error?: unknown }
 
 async function postAuthed<T>(url: string, body?: unknown): Promise<{ ok: boolean; data: T }> {
   const res = await fetch(url, {
@@ -30,7 +31,7 @@ async function signAndSubmitSponsored(
   const signedXdr = await pollarSignXdr(client, xdr, publicKey)
   const { ok, data } = await postAuthed<SubmitResponse>('/api/stellar/sponsor/submit', { signedXdr })
   if (!ok || !data.txHash) {
-    throw new Error(data.error || 'La transacción no se confirmó en la red')
+    throw new Error(apiErrorMessage(data.error, 'La transacción no se confirmó en la red'))
   }
   return data.txHash
 }
@@ -47,8 +48,9 @@ export async function ensureSponsoredAccount(
   if (ok && data.exists) return { created: false }
   if (!ok || !data.xdr) {
     // "La cuenta ya existe" no es un fallo: es el estado que queríamos.
-    if (data.error?.toLowerCase().includes('ya existe')) return { created: false }
-    throw new Error(data.error || 'No se pudo crear tu cuenta Stellar')
+    const message = apiErrorMessage(data.error, 'No se pudo crear tu cuenta Stellar')
+    if (message.toLowerCase().includes('ya existe')) return { created: false }
+    throw new Error(message)
   }
   const txHash = await signAndSubmitSponsored(client, publicKey, data.xdr)
   return { created: true, txHash }
@@ -66,7 +68,7 @@ export async function ensureSponsoredTrustline(
     assetIssuer,
   })
   if (!ok || !data.xdr) {
-    throw new Error(data.error || 'No se pudo abrir la trustline')
+    throw new Error(apiErrorMessage(data.error, 'No se pudo abrir la trustline'))
   }
   return signAndSubmitSponsored(client, publicKey, data.xdr)
 }

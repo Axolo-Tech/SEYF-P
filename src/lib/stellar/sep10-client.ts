@@ -10,14 +10,15 @@ import type { PollarClient } from '@pollar/core'
 import { TransactionBuilder, type Transaction } from '@stellar/stellar-sdk'
 import { pollarSignAccountProof, pollarSignSep10Challenge } from '@/lib/pollar/client-api'
 import { stellarNetworkPassphrase } from '@/lib/stellar/network'
+import { apiErrorMessage } from '@/lib/seyf/api-error-message'
 import {
   peekSeyfAuthToken,
   setSeyfAuthInflight,
   setSeyfAuthToken,
 } from '@/lib/stellar/auth-token'
 
-type ChallengeResponse = { transaction?: string; network_passphrase?: string; error?: string }
-type TokenResponse = { token?: string; expires_in?: number; account?: string; error?: string }
+type ChallengeResponse = { transaction?: string; network_passphrase?: string; error?: unknown }
+type TokenResponse = { token?: string; expires_in?: number; account?: string; error?: unknown }
 
 /**
  * Lee home domain y web_auth_domain del challenge (ops `manageData`
@@ -48,7 +49,7 @@ async function fetchChallenge(publicKey: string, mode?: 'account'): Promise<stri
   const challengeRes = await fetch(`/api/auth/sep10?${q}`, { headers: { Accept: 'application/json' } })
   const challenge = (await challengeRes.json().catch(() => ({}))) as ChallengeResponse
   if (!challengeRes.ok || !challenge.transaction) {
-    throw new Error(challenge.error || 'No se pudo iniciar la sesión segura.')
+    throw new Error(apiErrorMessage(challenge.error, 'No se pudo iniciar la sesión segura.'))
   }
   // No firmar nunca un challenge de otra red: en mainnet, una passphrase que no
   // coincide con la configurada significa servidor mal apuntado o manipulado.
@@ -67,7 +68,7 @@ async function exchange(signedXdr: string, publicKey: string, mode?: 'account'):
   })
   const token = (await tokenRes.json().catch(() => ({}))) as TokenResponse
   if (!tokenRes.ok || !token.token) {
-    throw new Error(token.error || 'No se pudo validar tu firma.')
+    throw new Error(apiErrorMessage(token.error, 'No se pudo validar tu firma.'))
   }
   setSeyfAuthToken(token.token, token.account ?? publicKey, token.expires_in ?? 86_400)
   return token.token
@@ -90,9 +91,11 @@ async function mintWithMessage(client: PollarClient, publicKey: string): Promise
   const { message, challenge, error } = (await res.json().catch(() => ({}))) as {
     message?: string
     challenge?: string
-    error?: string
+    error?: unknown
   }
-  if (!res.ok || !message || !challenge) throw new Error(error || 'No se pudo iniciar la sesión segura.')
+  if (!res.ok || !message || !challenge) {
+    throw new Error(apiErrorMessage(error, 'No se pudo iniciar la sesión segura.'))
+  }
   // Solo se firma un mensaje de inicio de sesión para esta cuenta, nunca otra cosa.
   if (!message.includes(' inicio de sesión\n') || !message.includes(`\nCuenta: ${publicKey}\n`)) {
     throw new Error('El mensaje de sesión no corresponde a tu cuenta. No se firmó nada.')
@@ -108,7 +111,7 @@ async function mintWithMessage(client: PollarClient, publicKey: string): Promise
     body: JSON.stringify({ mode: 'message', message, challenge, signature: out.signature }),
   })
   const token = (await tokenRes.json().catch(() => ({}))) as TokenResponse
-  if (!tokenRes.ok || !token.token) throw new Error(token.error || 'No se pudo validar tu firma.')
+  if (!tokenRes.ok || !token.token) throw new Error(apiErrorMessage(token.error, 'No se pudo validar tu firma.'))
   setSeyfAuthToken(token.token, token.account ?? publicKey, token.expires_in ?? 86_400)
   return token.token
 }
