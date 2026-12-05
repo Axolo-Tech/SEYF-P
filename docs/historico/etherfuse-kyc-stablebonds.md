@@ -1,3 +1,9 @@
+> **Bitácora histórica (junio de 2026).** Registra la integración de Etherfuse cuando SEYF tenía
+> dos rieles (Arbitrum/MXNB y Stellar). El código vigente está en `src/lib/etherfuse` y
+> `src/lib/seyf`; la rampa SPEI y los CETES funcionan solo en testnet y en mainnet se muestran
+> como «próximamente». Producto actual: [README](../../README.es.md). Otros históricos:
+> [índice](README.md).
+
 # Etherfuse KYC & Stablebonds — estado de implementación
 
 **Rama:** `etherfuse-kyc-stablebonds`  
@@ -267,4 +273,4 @@ Seyf2/
 - [Etherfuse docs](https://docs.etherfuse.com/)
 - [Pollar docs](https://docs.pollar.xyz/)
 - Implementación de referencia: `~/Documents/seyf-app`
-- PRD SEYF general: `docs/seyf-app-prd.md`
+- PRD SEYF general: `docs/historico/seyf-app-prd.md`

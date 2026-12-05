@@ -1,3 +1,8 @@
+> **Documento histórico (junio de 2026, etapa MXNB/Arbitrum).** No describe el producto actual,
+> que corre solo sobre Stellar: ver el [README](../../README.es.md) y la
+> [documentación vigente](../README.md). Se conserva como registro; el resto de los históricos
+> está en el [índice](README.md).
+
 # SEYF — Pendientes y oportunidades de producto
 
 **Versión:** 1.0  
@@ -147,7 +152,7 @@ La sesión Etherfuse vive en cookie `seyf_ef_onboarding` (+ Redis opcional). El 
 | Ítem | Detalle | Prioridad |
 |------|---------|-----------|
 | Perfil unificado Privy + Stellar | Ver §3.2 | 🔴 Alta |
-| Migración FX pendiente | Ver [sesion-2026-06-04-fx-conversion.md](./sesion-2026-06-04-fx-conversion.md) | 🟡 Media |
+| Migración FX pendiente | Ver `sesion-2026-06-04-fx-conversion.md` (no se versionó) | 🟡 Media |
 
 ### 4.4 QA y lanzamiento (PRD Fase 5)
 
@@ -313,9 +318,9 @@ flowchart TD
 | [etherfuse-kyc-stablebonds.md](./etherfuse-kyc-stablebonds.md) | Estado integración Etherfuse, APIs, env vars |
 | [etherfuse-pollar-boveda.md](./etherfuse-pollar-boveda.md) | Arquitectura dual Privy/Pollar, decisión de riel |
 | [buidl-es.md](./buidl-es.md) | Narrativa producto, invariante de solvencia |
-| [README.md](../README.md) | Funcionalidades implementadas, endpoints |
-| [../src/hooks/useKycStatus.ts](../src/hooks/useKycStatus.ts) | Hook estado KYC (banners Inicio/Perfil) |
-| [../src/components/app/data.ts](../src/components/app/data.ts) | Planes de bóveda, APYs, datos mock |
+| [README.md](../../README.md) | Funcionalidades implementadas, endpoints |
+| [src/hooks/useKycStatus.ts](../../src/hooks/useKycStatus.ts) | Hook estado KYC (banners Inicio/Perfil) |
+| [src/components/app/data.ts](../../src/components/app/data.ts) | Planes de bóveda, APYs, datos mock |
 
 ---
 

@@ -1,7 +1,7 @@
-# 🏦 SEYF — La AFORE del futuro
+# SEYF — La AFORE del futuro
 
 > **Documento histórico (etapa MXNB/Arbitrum, junio de 2026).** No describe el producto actual,
-> que corre sobre Stellar: ver el [README](../README.es.md). Los contratos de Foundry que menciona
+> que corre sobre Stellar: ver el [README](../../README.es.md). Los contratos de Foundry que menciona
 > salieron del árbol en [#68](https://github.com/Seyfert-Labs/SEYF-P/pull/68) y siguen
 > consultables en el commit [`0574001`](https://github.com/Seyfert-Labs/SEYF-P/tree/0574001/contracts).
 
