@@ -76,7 +76,6 @@ src/
     supabase/db.ts          # funciones de datos server-side
     store.ts                # Supabase (/api/db/*) o localStorage
     rails.ts                # IS_MAINNET, SPEI_ENABLED
-  proxy.ts                  # guarda de las rutas heredadas ya retiradas (ver abajo)
 soroban/                    # contrato seyf_advance + DEPLOYMENTS.md
 scripts/keeper.mjs          # settle de adelantos cubiertos (.github/workflows/keeper.yml, cada 10 min)
 scripts/check-mainnet.mjs   # verificador de configuración (npm run check:mainnet)
@@ -119,7 +118,6 @@ La versión anterior (Arbitrum, MXNB, Privy, Juno/Bitso Business, Dynerox) ya no
 opera y solo usó fondos de prueba. Su código y sus dependencias salieron del árbol;
 no la tomes como referencia de arquitectura.
 
-- `src/proxy.ts` queda como guarda: ninguna ruta actual coincide con su matcher.
 - Todo sigue consultable en el commit `0574001`, incluidos los contratos de Foundry
   (`git show 0574001:contracts/README.md`).
 - `profiles.privy_did` y `profiles.embedded_wallet_address` se conservan porque
@@ -139,7 +137,7 @@ Plantilla: `.env.example`. Nombres que lee el código Stellar:
 | DeFindex (server) | `DEFINDEX_API_KEY`, `DEFINDEX_BASE_URL` |
 | Supabase | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server), `NEXT_PUBLIC_USE_SUPABASE`, `SEYF_DB_AUTH_MODE` |
 | Keeper (GitHub Actions) | `KEEPER_SECRET`, `KEEPER_DRY_RUN`, `KEEPER_START_LEDGER`, `SOROBAN_RPC_URL` |
-| Banderas | `NEXT_PUBLIC_SPEI_ENABLED`, `SEYF_LEGACY_RAILS_ENABLED` |
+| Banderas | `NEXT_PUBLIC_SPEI_ENABLED` |
 
 Etherfuse tiene sus propias variables (`ETHERFUSE_*`); búscalas en su módulo.
 
