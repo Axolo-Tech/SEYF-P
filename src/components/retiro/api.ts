@@ -10,6 +10,7 @@
 
 import type { PollarClient } from '@pollar/core'
 import { pollarSignXdr } from '@/lib/pollar/client-api'
+import { apiErrorMessage } from '@/lib/seyf/api-error-message'
 import { seyfAuthHeaders } from '@/lib/stellar/auth-token'
 import { horizonUrl } from '@/lib/stellar/network'
 
@@ -48,11 +49,11 @@ export type AdvanceState = {
   treasury?: string
 }
 
-type ErrorBody = { error?: string }
+type ErrorBody = { error?: unknown }
 
 async function readJson<T>(res: Response, fallback: string): Promise<T> {
   const data = (await res.json().catch(() => ({}))) as T & ErrorBody
-  if (!res.ok) throw new Error(data.error || `${fallback} (HTTP ${res.status})`)
+  if (!res.ok) throw new Error(apiErrorMessage(data.error, `${fallback} (HTTP ${res.status})`))
   return data
 }
 

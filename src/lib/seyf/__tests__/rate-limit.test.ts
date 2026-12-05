@@ -14,6 +14,7 @@ const estado: {
 vi.mock("@/lib/supabase/server", () => ({ getSupabase: () => estado.cliente }));
 
 const { checkRateLimit, rateLimitResponse } = await import("../guards");
+const { apiErrorMessage } = await import("../api-error-message");
 
 /** Simula la función SQL: un solo paso, sin intercalarse con otra llamada. */
 function bumpAtomico(key: string, windowSec: number): Row {
@@ -85,6 +86,8 @@ describe("límite de solicitudes", () => {
     expect(espera).toBeLessThanOrEqual(3600);
     const cuerpo = await rechazo?.json();
     expect(cuerpo.error.code).toBe("rate_limited");
+    // Lo que verá la persona en /retiro, el sponsor o SEP-10 (no "[object Object]").
+    expect(apiErrorMessage(cuerpo.error, "")).toMatch(/^Demasiadas solicitudes\. Intenta de nuevo en \d+ segundos\.$/);
   });
 
   it("cuenta por IP y por endpoint", async () => {
