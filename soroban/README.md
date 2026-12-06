@@ -55,3 +55,8 @@ DeFindex. Testnet, mainnet y el ciclo con hashes: [`DEPLOYMENTS.md`](DEPLOYMENTS
 
 `seyf-lock`, el contrato anterior (desbloqueo por fecha), queda archivado en la rama
 `archive/seyf-lock`.
+
+## Licencia
+
+MIT, © 2026 Seyfert Labs ([`LICENSE`](../LICENSE) en la raíz). Cada crate lo declara en su
+`Cargo.toml` (`license = "MIT"`). Sin auditoría y sin garantía.

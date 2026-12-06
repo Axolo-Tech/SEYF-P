@@ -214,3 +214,20 @@ left the tree in December 2026. The pitch and demo video from that stage (June 2
 browsable at commit [`567873d`](https://github.com/Seyfert-Labs/SEYF-P/tree/567873d/docs); they do
 not describe the current product. The plans and texts from that stage, and the plans that were
 replaced, are in [docs/historico](docs/historico/README.md) (Spanish).
+
+## License
+
+SEYF's own code (the Next.js app, the scripts and the Soroban contracts `seyf_advance` and
+`seyf_boveda` in [`soroban/`](soroban/)) is released under the [MIT License](LICENSE),
+© 2026 Seyfert Labs. The contracts are **unaudited** and, like the rest of the code, come without
+warranty.
+
+The license covers code only. These keep their own terms
+([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)):
+
+- The SEYF name, logos and brand assets (`public/brand/`, `seyf-brand-kit/`, `public/landing/`):
+  all rights reserved by Seyfert Labs.
+- Partner logos in `public/partners/`: owned by their respective owners.
+- The bundled fonts in `src/app/fonts/` (SIL Open Font License 1.1) and the Supabase agent skills
+  in `.agents/skills/` (MIT, © Supabase).
+- npm and Cargo dependencies, each under its own license.

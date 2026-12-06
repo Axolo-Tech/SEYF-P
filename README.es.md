@@ -235,3 +235,20 @@ salió del árbol en diciembre de 2026. El pitch y el video demo de esa etapa (j
 consultables en el commit [`567873d`](https://github.com/Seyfert-Labs/SEYF-P/tree/567873d/docs); no
 describen el producto actual. Los planes y textos de esa etapa, y los planes que se sustituyeron,
 están en [docs/historico](docs/historico/README.md).
+
+## Licencia
+
+El código propio de SEYF (la app de Next.js, los scripts y los contratos de Soroban `seyf_advance`
+y `seyf_boveda` en [`soroban/`](soroban/)) se publica con la [licencia MIT](LICENSE),
+© 2026 Seyfert Labs. Los contratos **no están auditados** y, como el resto del código, se entregan
+sin garantía.
+
+La licencia cubre solo el código. Estos materiales conservan sus propios términos
+([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), en inglés):
+
+- El nombre SEYF, los logos y los recursos de marca (`public/brand/`, `seyf-brand-kit/`,
+  `public/landing/`): todos los derechos reservados por Seyfert Labs.
+- Los logos de socios en `public/partners/`: pertenecen a sus respectivos dueños.
+- Las fuentes incluidas en `src/app/fonts/` (SIL Open Font License 1.1) y las skills de Supabase en
+  `.agents/skills/` (MIT, © Supabase).
+- Las dependencias de npm y Cargo, cada una con su propia licencia.
