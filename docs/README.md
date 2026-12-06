@@ -23,6 +23,7 @@ Read in this order:
 | [deploy-railway.md](deploy-railway.md) | Spanish | Railway migration, prepared and not executed; production is on Vercel |
 | [../database/README.md](../database/README.md) | Spanish | What Supabase stores and how to apply the schema |
 | [seyf-context.md](seyf-context.md) | Spanish | The four Stellar checks to run before building (guide for agents) |
+| [figma.md](figma.md) | English | How to turn Figma designs into code here: tokens, CSS classes, icons (guide for agents) |
 
 ## HackMeridian 2026
 

@@ -35,15 +35,16 @@ This is a **dark-theme-only** app. Lima (`--accent`) is the primary CTA / positi
 `--t-hero 44px` · `--t-xl 30px` · `--t-lg 22px` · `--t-md 17px` · `--t-sm 15px` · `--t-xs 13px` · `--t-xxs 11px`. Map Figma font sizes to the closest step.
 
 ### Radii (`--r-*`)
-`--r-card 26px` (cards) · `--r-tile 20px` (tiles) · `--r-pill 999px` (chips/pills/avatars). One-off radii (16px buttons, 24px credit card, 14px inputs) are written literally in component classes — follow existing precedent.
+`--r-card 26px` (cards) · `--r-tile 20px` (tiles) · `--r-pill 999px` (chips/pills/avatars). One-off radii (16px buttons, 14px inputs) are written literally in component classes — follow existing precedent.
 
 ---
 
 ## 2. Typography / Fonts
 
-Two Google fonts loaded via `next/font/google` in `src/app/layout.tsx`, exposed as CSS vars on `<html>`:
-- `--font-sans` → **Manrope** (body/UI; weights 400–800)
-- `--font-display` → **Space Grotesk** (numbers & brand; weights 400–700)
+Self-hosted variable fonts loaded with `next/font/local` in `src/app/layout.tsx` (files in `src/app/fonts/`), exposed as CSS vars on `<html>`:
+- `--font-sans` → **Manrope** (body/UI; weights 200–800)
+- `--font-display` → **Space Grotesk** (numbers & brand; weights 300–700)
+- `--font-poster` → **Anton** (poster headlines on the landing only; not preloaded)
 
 Helper classes in `globals.css`:
 - `.num` → display font + tabular numerals (`tnum`) + tight tracking. **Use for all monetary amounts / figures.**
@@ -58,7 +59,7 @@ Body defaults to `--font-sans`. When a Figma text layer is a number/currency, re
 - **Framework:** Next.js 16.2.6 (App Router) — ⚠️ breaking changes vs older Next; consult `node_modules/next/dist/docs/` per `AGENTS.md`.
 - **UI:** React 19.2, TypeScript 5.9.
 - **Styling:** Tailwind v4 (`@tailwindcss/postcss`) is installed and `@import "tailwindcss"` is at the top of `globals.css`, **but utility classes are effectively unused** (only `grid` appears, ~5×). **Do not generate Tailwind utility soup.** Author semantic classes in `globals.css` instead.
-- **Animation:** `motion` (Framer Motion v12) — used in `Celebration.tsx`, `GrowingAmount.tsx`, `screens/kyc.tsx`, `screens/invest.tsx`. CSS keyframes in `globals.css` handle most transitions (`scrIn`, `fadeIn`, `sheetUp`, `spin`, `shimmer`).
+- **Animation:** `motion` (Framer Motion v12) — used in `SeyfApp.tsx`, `Celebration.tsx`, `GrowingAmount.tsx`, `IntroScreen.tsx`, `BondCoins.tsx` and `screens/{advance,invest,kyc}.tsx`. CSS keyframes in `globals.css` handle most transitions (`scrIn`, `fadeIn`, `sheetUp`, `spin`, `shimmer`).
 - **Build:** `npm run dev` / `npm run build` (types + build) / `npm run lint`.
 
 ---
@@ -67,7 +68,7 @@ Body defaults to `--font-sans`. When a Figma text layer is a number/currency, re
 
 **Methodology: global semantic CSS classes + design tokens + inline-style layout.** No CSS Modules, no styled-components, no Tailwind utilities.
 
-1. **Structural/visual classes** live in `globals.css` and are named semantically: `.card`, `.tile`, `.chip`, `.btn` (`.btn-primary` / `.btn-ghost` / `.btn-violet`), `.input`, `.modal-sheet`, `.lrow`, `.quick`, `.tabbar`, `.seg`, `.alert` (`-error`/`-ok`/`-info`), `.eyebrow`, `.pos-pill`/`.neg-pill`, etc. **Reuse these before inventing new ones.**
+1. **Structural/visual classes** live in `globals.css` (plus `src/components/app/app-v2.css` for the current app screens and `/retiro`) and are named semantically: `.card`, `.tile`, `.chip`, `.btn` (`.btn-primary` / `.btn-ghost` / `.btn-violet`), `.input`, `.modal-sheet`, `.lrow`, `.quick`, `.tabbar`, `.seg`, `.alert` (`-error`/`-ok`/`-info`), `.eyebrow`, `.pos-pill`/`.neg-pill`, etc. **Reuse these before inventing new ones.**
 2. **One-off layout** (gaps, flex, widths, margins for a single instance) uses **inline `style={{}}`** — this is idiomatic here (~999 occurrences). Don't add a new global class for a single layout tweak.
 3. **App container:** everything lives inside `.app-shell` → `.uto-root` (max-width **480px**, `100dvh`, dark, flex column). **This is a mobile-first, single-column phone-width app.** Design generated layouts for a ~480px column, not a desktop grid.
 4. **Expressive theme:** the `.style-expresivo` class on `.uto-root` toggles ambient glows/shadows (radial gradients, `box-shadow` on cards/buttons). Decorative glow belongs behind this modifier.
@@ -82,10 +83,10 @@ Body defaults to `--font-sans`. When a Figma text layer is a number/currency, re
 No Storybook, no documented design-system package. Components are plain React function components.
 
 - **UI primitives:** `src/components/app/ui.tsx` — `Icon`, `Flag`, `Spark` (sparkline SVG), `Ring` (progress ring SVG). All are inline-SVG, prop-driven (`size`, `color`, `stroke`).
-- **Shared layout:** `src/components/app/shared.tsx` — `TopBar`, `AvatarButton`, `SubHeader`, `TxnRow`, `PendingTxnRow`, `ConvTxnRow`.
-- **Screens:** `src/components/app/screens/{core,invest,account,kyc}.tsx`. Screens are NOT Next.js routes — routing is internal state (`route`) in `SeyfApp.tsx`; navigation via a `go(screen)` callback (`Go` type in `nav.ts`).
+- **Shared layout:** `src/components/app/shared.tsx` — `TopBar`, `AvatarButton`, `SubHeader`, `Money`, `TxnRow`.
+- **Screens:** `src/components/app/screens/{core,invest,advance,account,kyc,login,asset-detail}.tsx`. Screens are NOT Next.js routes — routing is internal state (`route`) in `SeyfApp.tsx`; navigation via a `go(screen)` callback (`Go` type in `nav.ts`).
 - **Modals:** `src/components/app/modals/*` rendered through `Portal.tsx` (portals to `<body>`); styled with `.modal-overlay` + `.modal-sheet` (bottom-sheet pattern, `sheetUp` animation, `.modal-grab` handle).
-- **Brand:** `src/components/brand/SeyfLogo.tsx` — `SeyfSymbol`, `SeyfMark`, etc., rendering SVGs from `/public/brand`.
+- **Brand:** `src/components/brand/SeyfLogo.tsx` — `SeyfSymbol`, `SeyfMark`, `SeyfWordmark`, rendering SVGs from `/public/brand`.
 
 `WalletContext` (`src/components/wallet/`) gives screens the wallet state: `PollarBridge` fills it with the Pollar Stellar account and its USDC balance. `SeyfApp.tsx`, `screens/account.tsx` and `screens/invest.tsx` also call `usePollar()` from `@pollar/react` directly.
 
@@ -124,9 +125,9 @@ src/
       ui.tsx              # Icon / Flag / Spark / Ring primitives
       shared.tsx          # TopBar, SubHeader, Txn rows
       SeyfApp.tsx         # shell + internal state router
-      screens/            # core, invest, account, kyc (state-routed "pages")
+      screens/            # core, invest, advance, account, kyc, login, asset-detail (state-routed "pages")
       modals/             # bottom-sheet modals via Portal
-      data.ts, nav.ts     # mock data + nav types (Go/Screen)
+      data.ts, nav.ts     # formatters, savings plans, risk quiz + nav types (Go/Screen)
     brand/                # SeyfLogo (SVG brand marks)
     wallet/               # WalletContext (filled by PollarBridge)
     landing/              # public landing
