@@ -41,13 +41,6 @@ export const TXNS: Txn[] = [
   { id: 6, nm: "Rendimiento diario", su: "Bóveda · 9% anual", amt: +12.4, ic: "leaf", pos: true, tint: "pos" },
 ];
 
-export const CARD_TXNS: Txn[] = [
-  { id: 1, nm: "Uber", su: "Ciudad de México", amt: -148.0, cur: "MXN", sub: null, ic: "car" },
-  { id: 2, nm: "Amazon", su: "Compra internacional", amt: -24.99, cur: "USD", sub: "$428.13 MXN", ic: "bag" },
-  { id: 3, nm: "Starbucks", su: "Polanco", amt: -92.0, cur: "MXN", sub: null, ic: "cup" },
-  { id: 4, nm: "Booking.com", su: "Reserva · São Paulo", amt: -320.0, cur: "BRL", sub: "$1,113.60 MXN", ic: "bed" },
-];
-
 /* ============================================================
    AHORRO A LARGO PLAZO — planes de bóveda / AFORE
    ============================================================ */
