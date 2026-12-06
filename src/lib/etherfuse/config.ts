@@ -142,10 +142,3 @@ export function getEtherfuseConfig(): EtherfuseConfig {
     allowRamp,
   };
 }
-
-/** @deprecated Use getEtherfuseConfig().baseUrl instead. */
-export function getEtherfuseBaseUrl(): string {
-  const raw = process.env.ETHERFUSE_API_BASE_URL?.trim();
-  const defaultBase = "https://api.sand.etherfuse.com";
-  return (raw && raw.length > 0 ? raw : defaultBase).replace(/\/$/, "");
-}

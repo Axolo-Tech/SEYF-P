@@ -27,7 +27,6 @@ export function requireRampAccount(
 export function guardEtherfuseRampRoutes(): NextResponse | null {
   if (
     process.env.NODE_ENV === "production" &&
-    process.env.SEYF_ALLOW_ETHERFUSE_RAMP !== "true" &&
     process.env.SEYF_ALLOW_ETHERFUSE_RAMP !== "true"
   ) {
     return NextResponse.json(

@@ -9,90 +9,6 @@ function orderIdFromRow(row: OrderRow): string | undefined {
   return undefined;
 }
 
-function statusFromRow(row: OrderRow): string | undefined {
-  if (typeof row.status === "string") return row.status;
-  return undefined;
-}
-
-function typeFromRow(row: OrderRow): string | undefined {
-  if (typeof row.orderType === "string") return row.orderType;
-  if (typeof row.order_type === "string") return row.order_type;
-  return undefined;
-}
-
-function bankFromRow(row: OrderRow): string | undefined {
-  if (typeof row.bankAccountId === "string") return row.bankAccountId;
-  if (typeof row.bank_account_id === "string") return row.bank_account_id;
-  return undefined;
-}
-
-function amountFiatFromRow(row: OrderRow): number | undefined {
-  const v = row.amountInFiat ?? row.amount_in_fiat;
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-  if (typeof v === "string") {
-    const n = Number.parseFloat(v);
-    return Number.isFinite(n) ? n : undefined;
-  }
-  return undefined;
-}
-
-/**
- * GET /ramp/orders (primera página)
- */
-export async function fetchOrdersFirstPage(): Promise<OrderRow[]> {
-  const res = await etherfuseFetch("/ramp/orders", { method: "GET" });
-  const { json, text } = await etherfuseReadBody<{ items?: OrderRow[] }>(res);
-  if (!res.ok) {
-    throw mapEtherfuseHttpError(res.status, text.slice(0, 400));
-  }
-  return Array.isArray(json?.items) ? json.items : [];
-}
-
-/**
- * Todas las páginas de órdenes a nivel de organización (POST /ramp/orders con paginación).
- * Útil en sandbox donde las wallets se registran al nivel de org, no de customer.
- */
-export async function fetchOrgOrdersAllPages(
-  maxPages = 20,
-): Promise<OrderRow[]> {
-  const collected: OrderRow[] = [];
-  const seenIds = new Set<string>();
-  for (let pageNumber = 0; pageNumber < maxPages; pageNumber++) {
-    const res = await etherfuseFetch("/ramp/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pageSize: 100, pageNumber }),
-    });
-    const { json, text } = await etherfuseReadBody<{
-      items?: OrderRow[];
-      totalPages?: number;
-    }>(res);
-    if (!res.ok) {
-      if (pageNumber === 0) {
-        // fallback to GET first page
-        return fetchOrdersFirstPage();
-      }
-      throw mapEtherfuseHttpError(res.status, text.slice(0, 400));
-    }
-    const items = Array.isArray(json?.items) ? json.items : [];
-    for (const row of items) {
-      if (!row || typeof row !== "object") continue;
-      const oid = orderIdFromRow(row as OrderRow);
-      if (oid) {
-        if (seenIds.has(oid)) continue;
-        seenIds.add(oid);
-      }
-      collected.push(row as OrderRow);
-    }
-    const tp = json?.totalPages;
-    const totalKnown = typeof tp === "number" && tp >= 1 ? tp : null;
-    if (totalKnown != null && pageNumber + 1 >= totalKnown) break;
-    if (items.length === 0) break;
-    if (totalKnown == null && items.length < 100) break;
-  }
-  return collected;
-}
-
 /**
  * GET /ramp/customer/{customer_id}/orders — primera página (órdenes del cliente).
  * @see https://docs.etherfuse.com/api-reference/customers/get-customer-orders
@@ -176,47 +92,6 @@ export async function fetchCustomerOrdersAllPages(
   }
 
   return collected;
-}
-
-/**
- * Busca onramp pendiente (status created o funded) con mismo banco y mismo monto fiat.
- * "funded" = MXN recibido pero CETES aún en proceso — sigue siendo una orden "en curso".
- */
-export function findPendingOnrampOrderForAmount(
-  orders: OrderRow[],
-  bankAccountId: string,
-  amountMxn: number,
-): string | null {
-  const PENDING_STATUSES = new Set(["created", "funded", "processing"])
-  for (const row of orders) {
-    if (typeFromRow(row)?.toLowerCase() !== "onramp") continue;
-    const rowStatus = statusFromRow(row)?.toLowerCase() ?? ""
-    if (!PENDING_STATUSES.has(rowStatus)) continue;
-    if (bankFromRow(row) !== bankAccountId) continue;
-    const fiat = amountFiatFromRow(row);
-    if (fiat === undefined) continue;
-    if (Math.abs(fiat - amountMxn) < 0.005) {
-      const oid = orderIdFromRow(row);
-      if (oid) return oid;
-    }
-  }
-  return null;
-}
-
-/**
- * GET /ramp/order/{order_id}
- * @see https://docs.etherfuse.com/api-reference/orders/get-order-details
- */
-export async function fetchOrderDetails(orderId: string): Promise<unknown> {
-  const res = await etherfuseFetch(
-    `/ramp/order/${encodeURIComponent(orderId)}`,
-    { method: "GET" },
-  );
-  const { json, text } = await etherfuseReadBody(res);
-  if (!res.ok) {
-    throw mapEtherfuseHttpError(res.status, text.slice(0, 400));
-  }
-  return json;
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

@@ -224,22 +224,6 @@ export async function deleteOnboardingSession(walletPublicKey: string) {
 }
 
 // ---------- Acuerdos del KYC ----------
-export async function getKycAgreements(
-  customerId: string,
-  walletPublicKey: string,
-): Promise<{ accepted: boolean; acceptedAt: string | null } | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const { data } = await sb
-    .from("kyc_agreements")
-    .select("accepted, accepted_at")
-    .eq("customer_id", customerId)
-    .eq("wallet_public_key", walletPublicKey)
-    .maybeSingle();
-  if (!data) return null;
-  return { accepted: Boolean(data.accepted), acceptedAt: data.accepted_at ?? null };
-}
-
 export async function upsertKycAgreementsAccepted(params: {
   customerId: string;
   walletPublicKey: string;
