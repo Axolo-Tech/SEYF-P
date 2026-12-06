@@ -1,5 +1,9 @@
 # SEYF en HackMeridian: plan de 12 horas
 
+> **Histórico.** Plan del evento del 25 y 26 de octubre de 2026, conservado porque el
+> [scorecard](../hackmeridian-2026.md) lo cita. No describe el estado actual: ver la
+> [documentación vigente](../README.md).
+
 Oct 25, 2026 · @Clavely
 
 ## Resumen
@@ -9,7 +13,7 @@ En mainnet entregamos una sola cosa: ahorro para el retiro en un vault USDC de D
 - **Lo que cambió con los mentores:** ya no se migra toda la app ni se lleva todo a `main`. Se hace una feature enfocada en la rama `meridian`, y `main` queda como está (`92e5b40`).
 - **El adelanto:** sale de la tesorería del contrato. El capital del usuario no se toca, pero su ahorro queda bloqueado mientras el adelanto esté vivo.
 - **Dos salidas:** si el usuario repaga antes, se desbloquea todo; si no, el contrato espera a que el rendimiento cubra el adelanto y lo liquida solo.
-- **Este plan sustituye** al Claude Doc anterior y a [`docs/historico/hackmeridian-plan.md`](historico/hackmeridian-plan.md) en lo que resta del hackathon. Lo que no aparece aquí no se hace.
+- **Este plan sustituye** al Claude Doc anterior y a [`docs/historico/hackmeridian-plan.md`](hackmeridian-plan.md) en lo que resta del hackathon. Lo que no aparece aquí no se hace.
 
 ## Alcance
 

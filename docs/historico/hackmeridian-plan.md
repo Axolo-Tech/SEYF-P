@@ -1,6 +1,6 @@
 # SEYF × HackMeridian 2026 — plan de ejecución
 
-> ⚠️ **Sustituido el 25-oct por [`docs/hackmeridian-12h.md`](../hackmeridian-12h.md).** Tras hablar con los mentores, el MVP es
+> ⚠️ **Sustituido el 25-oct por [`docs/historico/hackmeridian-12h.md`](hackmeridian-12h.md).** Tras hablar con los mentores, el MVP es
 > solo `/retiro` en mainnet: ahorro en un vault USDC de DeFindex + adelanto de rendimiento con
 > `seyf_advance` (tesorería dentro del contrato). Los bloques B0–B7, Etherfuse, CETES, Soroswap y
 > `seyf-lock` quedan fuera del hackathon. Este archivo se conserva como referencia.

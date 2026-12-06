@@ -30,7 +30,7 @@ Read in this order:
 | Document | Language | What it covers |
 |---|---|---|
 | [hackmeridian-2026.md](hackmeridian-2026.md) | English | Scorecard against the judging criteria |
-| [hackmeridian-12h.md](hackmeridian-12h.md) | Spanish | The 12-hour plan the scorecard cites as evidence of the event goals |
+| [historico/hackmeridian-12h.md](historico/hackmeridian-12h.md) | Spanish | The 12-hour plan the scorecard cites as evidence of the event goals |
 
 ## Assets and tooling
 
