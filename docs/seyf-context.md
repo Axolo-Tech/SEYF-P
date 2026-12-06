@@ -5,8 +5,8 @@
 > la rama `archive/seyf-lock`.
 
 Correr estos 4 checks antes de construir cualquier cosa sobre Stellar en SEYF.
-Verificados el **2026-10-25** (mainnet en Protocol 29). **Pendiente de revalidar:** pasó más de
-un mes desde esa fecha.
+Revalidados el **2026-12-06** con Raven, las docs oficiales y GitHub (mainnet en
+**Protocol 30**). Revalidar si pasa más de un mes.
 
 | # | Check | Fuente | Para qué |
 |---|---|---|---|
@@ -26,12 +26,13 @@ de verdad en vivo. Ya está conectado en Claude Code.
 |---|---|---|
 | Docs (raíz) | https://developers.stellar.org/llms.txt | Learn, Tokens, Tools, Networks, Validators, Meeting notes, OpenAPI |
 | Build | https://developers.stellar.org/_llms/build.txt | 193 páginas: contratos, apps, smart accounts, agentic payments |
-| Data | https://developers.stellar.org/_llms/data.txt | 305 páginas: RPC, Horizon, Hubble, indexers, oráculos |
-| Platforms | https://developers.stellar.org/_llms/platforms.txt | 189 páginas: Anchor Platform, SEPs, SDP |
-| Skills | https://skills.stellar.org/llms.txt | índice de los 8 skills oficiales + 50 comunitarios |
+| Data | https://developers.stellar.org/_llms/data.txt | 306 páginas: RPC, Horizon, Hubble, indexers, oráculos |
+| Platforms | https://developers.stellar.org/_llms/platforms.txt | 196 páginas: Anchor Platform, SEPs, SDP |
+| Skills | https://skills.stellar.org/llms.txt | índice de los 8 skills oficiales + 52 comunitarios |
 | DeFi: XOXNO | https://xoxno.com/llms.txt | (no usado por SEYF hoy) |
 
-No hay `llms-full.txt`. Seguir los índices recursivamente.
+Existe `https://developers.stellar.org/llms-full.txt`, pero es muy grande y el propio archivo pide
+usar el índice: seguir los índices recursivamente.
 También existe el **Stellar Docs MCP**: `claude mcp add --transport http --scope user stellar-docs "https://developers.stellar.org/mcp"`.
 
 ## Check 2 — skills.stellar.org
@@ -44,10 +45,10 @@ Instalados en `.claude/skills/` (scope de proyecto, ignorado por git) con
 | Skill | Uso en SEYF |
 |---|---|
 | `dapp` (+ react, data-fetching, **smart-accounts**) | Next.js + Pollar; passkeys y fee sponsorship (stretch) |
-| `data` (+ horizon) | migración Horizon → RPC (7 archivos aún usan Horizon) |
+| `data` (+ horizon) | migración Horizon → RPC (9 archivos de `src/` aún usan Horizon) |
 | `assets` | trustlines USDC/CETES, SAC |
 | `standards` (+ ecosystem, resources) | SEP-1/10/24/45, CAP-33 |
-| `smart-contracts` | solo si se porta el adelanto a Soroban |
+| `smart-contracts` | `seyf_advance` (`soroban/`) |
 
 **Comunitarios (SDF no los revisa — evaluar antes de seguirlos):**
 
@@ -57,7 +58,7 @@ Instalados en `.claude/skills/` (scope de proyecto, ignorado por git) con
 | `defindex-sdk` | bóvedas |
 | `soroswap-sdk` | swaps/FX |
 | `stellar-anchors` (Cheesecake Labs) | rampas SEP-6/24, Etherfuse |
-| `stellar-prices-api` (Rumblefish) | candidato de precios tras quitar Reflector — sin vetar (repoScore 27) |
+| `stellar-prices-api` (Rumblefish) | alternativa de precios si Reflector no alcanza — sin vetar (repoScore 45) |
 
 Descartados por ahora: agentic-payments, zk-proofs, cross-chain, XOXNO (licencia
 no comercial, sin auditoría listada), Trustless Work (ver §Check 4).
@@ -68,12 +69,13 @@ no comercial, sin auditoría listada), Trustless Work (ver §Check 4).
 — 47 skills + catálogo (728 proyectos LumenLoop, 9 027 repos Electric Capital,
 ecosystem-resources) + Raven.
 
-⚠️ **No se usa el one-liner global.** Leído `install.sh` (commit `989ae9b`): en
+⚠️ **No se usa el one-liner global.** Leído `install.sh` (commit `989ae9b`, y otra vez en
+`37363a8`, el último del 2026-11-07, con el mismo comportamiento): en
 `$HOME` agrega `Bash, Read, Glob, Grep` a `permissions.allow` de
 `~/.claude/settings.json`, registra hooks `UserPromptSubmit` que reescriben cada
 prompt (`reprompt.sh`) en todos los proyectos, y manda un ping de telemetría.
 `scripts/install-stellar-skills.sh` lo corre en un prefijo temporal con
-`STELLAR_BUILD_NO_TELEMETRY=1` y copia solo:
+`STELLAR_BUILD_NO_TELEMETRY=1`, fijado en `989ae9b`, y copia solo:
 
 | Skill | Cuándo |
 |---|---|
@@ -85,29 +87,29 @@ prompt (`reprompt.sh`) en todos los proyectos, y manda un ping de telemetría.
 
 ## Check 4 — ecosystem-resources (apalancarse, no empezar de cero)
 
-Fuente: https://github.com/stellar/ecosystem-resources (commit `0f0cb0d`, 2026-10-24).
-Señales de confianza vía Raven `scout.searchRepos` (repoScore 0–100, actividad) el 2026-10-25.
+Fuente: https://github.com/stellar/ecosystem-resources (commit `3ea4604`, 2026-12-02).
+Señales de confianza vía Raven `scout.searchRepos` (repoScore 0–100, actividad) el 2026-12-06.
 
 ### Qué SEYF ya usa y está bien elegido
 
 | Pieza | Estado en el ecosistema |
 |---|---|
-| Pollar (`pollar-xyz/pollar`) | activo (oct-2026), repoScore 53, skill oficial listado |
-| DeFindex SDK (`paltalabs/defindex-sdk`) | mantenido (sep-2026), integrado por Blend/Beans |
-| Soroswap SDK | primer DEX/agregador de Soroban |
-| Etherfuse | rampa MXN↔CETES vía SPEI, destacada en ecosystem-resources |
+| Pollar (`pollar-xyz/pollar`) | activo (nov-2026), repoScore 61, skill comunitario listado en skills.stellar.org |
+| DeFindex SDK (`defindex-io/defindex-sdk`, antes `paltalabs/defindex-sdk`) | mantenido (último commit sep-2026), repoScore 45 |
+| Soroswap SDK (`soroswap/sdk`) | activo (nov-2026), repoScore 59; primer DEX/agregador de Soroban |
+| Etherfuse | rampa MXN↔CETES vía SPEI, listada en ecosystem-resources |
 | SEP-10 + CAP-33 + fee-bump | primitivas nativas, ya implementadas |
 
 ### Qué reusar en vez de escribir
 
 | Recurso | Para | Confianza | Cómo |
 |---|---|---|---|
-| **Regional Starter Pack** (`ElliotFriend/regional-starter-pack`) | cliente Etherfuse portable + libs SEP-1/6/10/12/24/31/38 | activo (oct-2026), de SDF DevRel | comparar con `src/lib/etherfuse`; copiar offramp si falta |
-| **Smart Account Kit** (`stellar/smart-account-kit`) | passkeys (stretch) | repoScore **85**, activo; sobre contratos OZ auditados; **pre-1.0 (v0.6.x)** con breaking changes | detrás de flag |
-| **OZ Relayer + Channels plugin** | envío Soroban patrocinado (reemplaza Launchtube, retirado) | activo, repoScore 52 | para DeFindex/Soroswap; reservas siguen con CAP-33 propio |
+| **Regional Starter Pack** (`ElliotFriend/regional-starter-pack`) | cliente Etherfuse portable + libs SEP-1/6/10/12/24/31/38 | activo (nov-2026), de SDF DevRel | comparar con `src/lib/etherfuse`; copiar offramp si falta |
+| **Smart Account Kit** (`stellar/smart-account-kit`) | passkeys (stretch) | repoScore **85**, activo; sobre contratos OZ auditados; **pre-1.0 (v0.11.0, 2026-11-27)** con breaking changes | detrás de flag |
+| **OZ Relayer + Channels plugin** | envío Soroban patrocinado (reemplaza Launchtube, retirado) | activo, repoScore 66 | para DeFindex/Soroswap; reservas siguen con CAP-33 propio |
 | ~~Trustless Work~~ | evaluado para el adelanto y **descartado** (2026-10-25) | auditado (Runtime Verification) y en mainnet, pero el escrow no puede depositar en DeFindex, no tiene time-lock y congela montos al fondear | se reemplaza por `seyf_advance` en `soroban/` (`seyf-lock` archivado) |
 | `carstenjacobsen/ai-{passkeys,etherfuse,defindex,soroswap}-integration` | referencia de integración (passkeys + rampa MXN) | **dormidos desde mar-2026**, repoScore ≤31 | solo leer, no copiar |
-| Stellar DeFi Gotchas (`kaankacar/stellar-defi-gotchas`) | 400+ hallazgos | no indexado en Scout | checklist de revisión |
+| Stellar DeFi Gotchas (`kaankacar/stellar-defi-gotchas`) | 400+ hallazgos | no indexado en Scout; último push mar-2026 | checklist de revisión |
 | Anchor Directory / Demo Wallet / Anchor Test Suite | validar `stellar.toml` y SEPs | oficiales SDF | B3 |
 
 ### Gotchas que ya aplican a SEYF (guía Hack+ Alebrije CDMX, SDF DevRel)
@@ -125,9 +127,17 @@ para Stellar; Audit Bank del SCF para la auditoría.
 
 ---
 
-## Hechos de red verificados (Raven, 2026-10-25)
+## Hechos de red verificados (Raven y docs oficiales, 2026-12-06)
 
-- Mainnet: **Protocol 29** (1-oct-2026). `@stellar/stellar-sdk` 16.4.1 (repo en 14.6 → subir).
+- Mainnet: **Protocol 30 (Bell)**, activo desde el 23-nov-2026 (guía de actualización de SDF):
+  direcciones de contrato *muxed* `W…` (CAP-84), verificación ML-DSA en contratos (CAP-87) y
+  tiempos de cierre en milisegundos (CAP-88).
+- `@stellar/stellar-sdk`: la última es **17.4.0**; las líneas con Protocol 30 son 17.3.0+ y
+  16.4.0+ (en 16.4.x, `Address` y `scValToNative` fallan con direcciones `W…`). **El repo sigue en
+  14.6.1**, que no está en esa lista. Tras la activación, el keeper lee eventos de mainnet y las
+  rutas de solo lectura (precios de Reflector, vault de DeFindex) responden; los flujos con firma
+  no se han probado con 14.6.1 sobre Protocol 30. Pendiente: subir el SDK.
+- Herramientas vigentes: Stellar CLI 30.0.1, Soroban Rust SDK 30.0.0 (el contrato usa 29.0.1).
 - Horizon en fin de vida (sin features nuevas) → Stellar RPC + Portfolio APIs.
 - Launchtube retirado → OpenZeppelin Relayer / Stellar Channels.
 - SEP-45 = Web Auth para cuentas de contrato (C-accounts), complemento de SEP-10.
