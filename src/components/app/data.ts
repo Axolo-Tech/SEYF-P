@@ -8,7 +8,6 @@ export const FMT = (n: number, dec = 2) =>
 export const txnDecimals = (abs: number) =>
   abs === 0 || abs >= 0.01 ? 2 : Math.min(7, 2 - Math.floor(Math.log10(abs)));
 
-export interface Alloc { key: string; nm: string; vl: number; color: string; }
 export interface Vault {
   id: string; nm: string; bal: number; goal: number; apy: number; color: string;
   locked: boolean; note: string;
@@ -24,11 +23,6 @@ export interface Txn {
   /** Campos extra para movimientos on-chain */
   hash?: string; fromAddr?: string; toAddr?: string; blockNumber?: string;
 }
-
-export const ALLOC: Alloc[] = [
-  { key: "pesos", nm: "Pesos digitales", vl: 48250.4, color: "var(--accent)" },
-  { key: "bovedas", nm: "Bóveda de retiro", vl: 95400.0, color: "var(--accent-2)" },
-];
 
 export const VAULTS: Vault[] = [
   { id: "emg", nm: "Fondo de emergencia", bal: 35000, goal: 50000, apy: 9.0, color: "var(--accent)", locked: false, note: "Disponible al instante" },
@@ -54,23 +48,13 @@ export const CARD_TXNS: Txn[] = [
   { id: 4, nm: "Booking.com", su: "Reserva · São Paulo", amt: -320.0, cur: "BRL", sub: "$1,113.60 MXN", ic: "bed" },
 ];
 
-export const NET_WORTH = ALLOC.reduce((s, a) => s + a.vl, 0);
-
 /* ============================================================
    AHORRO A LARGO PLAZO — planes de bóveda / AFORE
    ============================================================ */
 
 export type RiskLevel = "Bajo" | "Medio" | "Alto";
 
-/** Plan de ahorro que define el perfil de una bóveda. El `apy` es único por
-   plan: así derivamos el plan de una bóveda guardada sin tocar el schema. */
-export interface AllocationSlice {
-  label: string;
-  pct: number;   // 0–100, suma debe ser 100
-  color: string;
-  apy: number;   // rendimiento individual estimado
-}
-
+/** Plan de ahorro que define el perfil de una bóveda. */
 export interface VaultPlan {
   id: string;
   name: string;
@@ -85,7 +69,6 @@ export interface VaultPlan {
   featured?: boolean;
   riskProfile?: boolean; // true = perfil de riesgo del cuestionario; false/undefined = producto (AFORE)
   blend?: string;        // mezcla de instrumentos soberanos diversificados
-  allocation?: AllocationSlice[];
   /** Riel que respalda la bóveda (detalle interno, nunca visible al usuario).
      "etherfuse" = bonos soberanos tokenizados vía Etherfuse (requiere KYC). */
   backend?: "etherfuse" | "defi";
@@ -94,7 +77,7 @@ export interface VaultPlan {
 }
 
 /* Los 4 perfiles de riesgo del MVP (riskProfile: true) + el producto AFORE
-   destacado aparte. Cada `apy` es único → planByApy() deriva el plan sin schema. */
+   destacado aparte. */
 export const VAULT_PLANS: VaultPlan[] = [
   {
     id: "afore",
@@ -109,11 +92,6 @@ export const VAULT_PLANS: VaultPlan[] = [
     color: "var(--accent-2)",
     emoji: "🏦",
     featured: true,
-    allocation: [
-      { label: "CETES (México)",     pct: 35, color: "#5BD6C0", apy: 9.0 },
-      { label: "T-Bills (EE.UU.)",   pct: 35, color: "#7C9EFF", apy: 6.5 },
-      { label: "Bonos Europa",        pct: 30, color: "#F5A623", apy: 4.5 },
-    ],
   },
   {
     id: "conservador",
@@ -131,10 +109,6 @@ export const VAULT_PLANS: VaultPlan[] = [
     // Riel soberano respaldado por Etherfuse (bonos tokenizados). Interno.
     backend: "etherfuse",
     kycGated: true,
-    allocation: [
-      { label: "CETES (México)",   pct: 60, color: "#5BD6C0", apy: 9.0 },
-      { label: "T-Bills (EE.UU.)", pct: 40, color: "#7C9EFF", apy: 6.5 },
-    ],
   },
   {
     id: "moderado",
@@ -149,11 +123,6 @@ export const VAULT_PLANS: VaultPlan[] = [
     color: "#5BD6C0",
     emoji: "🧭",
     riskProfile: true,
-    allocation: [
-      { label: "CETES (México)",   pct: 40, color: "#5BD6C0", apy: 9.0 },
-      { label: "T-Bills (EE.UU.)", pct: 30, color: "#7C9EFF", apy: 6.5 },
-      { label: "Bonos Europa",      pct: 30, color: "#F5A623", apy: 4.5 },
-    ],
   },
   {
     id: "balanceado",
@@ -168,11 +137,6 @@ export const VAULT_PLANS: VaultPlan[] = [
     color: "var(--accent)",
     emoji: "📊",
     riskProfile: true,
-    allocation: [
-      { label: "CETES (México)",    pct: 40, color: "#5BD6C0", apy: 9.0 },
-      { label: "T-Bills (EE.UU.)",  pct: 30, color: "#7C9EFF", apy: 6.5 },
-      { label: "Índices globales",   pct: 30, color: "#B07EFF", apy: 18.0 },
-    ],
   },
   {
     id: "crecimiento",
@@ -187,19 +151,8 @@ export const VAULT_PLANS: VaultPlan[] = [
     color: "#F5A623",
     emoji: "📈",
     riskProfile: true,
-    allocation: [
-      { label: "Índices globales",   pct: 45, color: "#B07EFF", apy: 18.0 },
-      { label: "Tecnología EE.UU.",  pct: 35, color: "#F5A623", apy: 22.0 },
-      { label: "Deuda soberana",     pct: 20, color: "#7C9EFF", apy: 7.5  },
-    ],
   },
 ];
-
-/** Solo los 4 perfiles de riesgo (excluye el producto AFORE), en orden de riesgo. */
-export const RISK_PROFILES: VaultPlan[] = VAULT_PLANS.filter((p) => p.riskProfile);
-
-export const planByApy = (apy: number): VaultPlan =>
-  VAULT_PLANS.find((p) => Math.abs(p.apy - apy) < 0.01) ?? VAULT_PLANS[0];
 
 export const planById = (id: string): VaultPlan =>
   VAULT_PLANS.find((p) => p.id === id) ?? VAULT_PLANS[0];
@@ -211,41 +164,6 @@ export function projectSavings(current: number, monthly: number, apy: number, ye
   const fvCurrent = current * Math.pow(1 + r, n);
   const fvContrib = r > 0 ? monthly * ((Math.pow(1 + r, n) - 1) / r) : monthly * n;
   return fvCurrent + fvContrib;
-}
-
-/* ----- Comparativo vs AFORE tradicional ----- */
-
-/** Comisión anual sobre saldo de una Afore (Profuturo: 0.54%). Se cobra sobre
-   TODO el saldo cada año, así que su costo compuesto a 30 años es enorme. */
-export const AFORE_COMMISSION = 0.54;
-/** Comisión de SEYF sobre el saldo: 0%. (El modelo de negocio es spread, no saldo.) */
-export const SEYF_COMMISSION = 0;
-/** Tasa de referencia de un préstamo sobre pensión/nómina (Profuturo: 16–40% + IVA). */
-export const AFORE_LOAN_RATE = 35;
-
-export interface AforeVsSeyf { years: number; afore: number; seyf: number; feesCost: number; }
-
-/** Mismo rendimiento bruto para ambos: la ÚNICA diferencia es la comisión sobre
-   saldo. `feesCost` = cuánto te cuesta esa comisión (diferencia de saldo final). */
-export function aforeVsSeyf(
-  current: number,
-  monthly: number,
-  grossApy: number,
-  horizons: number[] = [10, 20, 30],
-): AforeVsSeyf[] {
-  return horizons.map((years) => {
-    const seyf = projectSavings(current, monthly, grossApy - SEYF_COMMISSION, years);
-    const afore = projectSavings(current, monthly, grossApy - AFORE_COMMISSION, years);
-    return { years, afore, seyf, feesCost: seyf - afore };
-  });
-}
-
-/* ----- Adelanto de liquidez sobre rendimientos futuros ----- */
-
-/** Monto que puedes adelantar sin vender posiciones: hasta los próximos 12 meses
-   de rendimiento proyectado de tu ahorro. Liquidez inmediata, tu capital sigue creciendo. */
-export function liquidityAdvance(saved: number, apy: number): number {
-  return saved * (apy / 100);
 }
 
 /* ----- Cuestionario de perfil de riesgo ----- */
