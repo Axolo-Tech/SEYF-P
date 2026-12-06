@@ -1,15 +1,12 @@
 /**
- * guards.ts — rate limits, adelantos y locks onramp en Supabase.
+ * guards.ts — rate limits y locks onramp en Supabase.
  */
 
 import { NextResponse } from 'next/server'
 import {
   bumpRateLimitBucket,
-  deleteAdvanceSessionRow,
-  getAdvanceSessionRow,
   releaseOnrampLockRow,
   tryAcquireOnrampLock,
-  upsertAdvanceSessionRow,
 } from '@/lib/supabase/db'
 
 // ─── 1. Rate Limiter ────────────────────────────────────────────────────────
@@ -81,49 +78,7 @@ export async function rateLimitResponse(
   return null
 }
 
-// ─── 2. Advance Session Store ───────────────────────────────────────────────
-
-export type AdvanceStatus = 'pending' | 'confirmed' | 'repaid' | 'cancelled'
-
-export type AdvanceSession = {
-  customerId: string
-  amountMxn: number
-  feeMxn: number
-  netMxn: number
-  requestedAt: string
-  confirmedAt: string | null
-  repaidAt: string | null
-  status: AdvanceStatus
-  orderId: string | null
-}
-
-export async function getAdvanceSession(customerId: string): Promise<AdvanceSession | null> {
-  try {
-    const row = await getAdvanceSessionRow(customerId)
-    return row ? (row as AdvanceSession) : null
-  } catch {
-    return null
-  }
-}
-
-export async function upsertAdvanceSession(session: AdvanceSession): Promise<void> {
-  await upsertAdvanceSessionRow(session.customerId, session as unknown as Record<string, unknown>)
-}
-
-export async function clearAdvanceSession(customerId: string): Promise<void> {
-  try {
-    await deleteAdvanceSessionRow(customerId)
-  } catch {
-    /* noop */
-  }
-}
-
-export async function hasActiveAdvance(customerId: string): Promise<boolean> {
-  const session = await getAdvanceSession(customerId)
-  return session !== null && (session.status === 'pending' || session.status === 'confirmed')
-}
-
-// ─── 3. Distributed Lock (onramp idempotency) ───────────────────────────────
+// ─── 2. Distributed Lock (onramp idempotency) ───────────────────────────────
 
 export async function acquireOnrampLock(customerId: string, ttlSec = 30): Promise<boolean> {
   try {
@@ -138,30 +93,5 @@ export async function releaseOnrampLock(customerId: string): Promise<void> {
     await releaseOnrampLockRow(customerId)
   } catch {
     /* noop */
-  }
-}
-
-export async function withOnrampLock<T>(
-  customerId: string,
-  fn: () => Promise<T>,
-  ttlSec = 30,
-): Promise<T | NextResponse> {
-  const acquired = await acquireOnrampLock(customerId, ttlSec)
-  if (!acquired) {
-    return NextResponse.json(
-      {
-        error: {
-          code: 'conflict',
-          message_es: 'Ya hay una orden en proceso para esta cuenta. Espera unos segundos e intenta de nuevo.',
-          retryable: true,
-        },
-      },
-      { status: 409 },
-    )
-  }
-  try {
-    return await fn()
-  } finally {
-    await releaseOnrampLock(customerId)
   }
 }

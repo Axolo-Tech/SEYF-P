@@ -22,11 +22,6 @@ export const DEFINDEX_VAULT_ADDRESS = (
   ''
 )
 
-/** planId → dirección de vault DeFindex. */
-export const VAULT_BY_PLAN: Record<string, string> = Object.fromEntries(
-  DEFINDEX_STRATEGIES.map((s) => [s.planId, s.vaultAddress]),
-)
-
 export const STELLAR_VAULTS_ONCHAIN =
   STELLAR_VAULTS_ENABLED && DEFINDEX_STRATEGIES.length > 0
 
@@ -39,12 +34,6 @@ export function resolveVaultAddress(planId?: string): string {
   return DEFINDEX_VAULT_ADDRESS
 }
 
-/** En riel Stellar, los 3 planes con vault DeFindex están desbloqueados. */
-export function isPlanUnlocked(planId: string): boolean {
-  if (!STELLAR_VAULTS_ENABLED) return true
-  return Boolean(VAULT_BY_PLAN[planId])
-}
-
 export function assetSymbolForPlan(planId?: string): string {
   return resolveStrategy(planId).assetSymbol
 }
@@ -55,9 +44,6 @@ export function assetDecimalsForPlan(planId?: string): number {
 
 /** @deprecated Usa assetSymbolForPlan(planId) en multi-vault. */
 export const DEFINDEX_ASSET_SYMBOL = resolveStrategy('conservador').assetSymbol
-
-/** @deprecated Usa assetDecimalsForPlan(planId). */
-export const DEFINDEX_ASSET_DECIMALS = resolveStrategy('conservador').decimals
 
 export function toUnits(amount: number, planId?: string): number {
   const d = assetDecimalsForPlan(planId)

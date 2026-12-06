@@ -2,7 +2,6 @@ import type { EtherfuseKycSnapshot, EtherfuseKycStatus } from '@/lib/etherfuse/k
 import {
   getKycState,
   upsertKycState,
-  listKycStates,
   type KycStateRow,
 } from '@/lib/supabase/db'
 
@@ -87,29 +86,4 @@ export async function upsertStoredKycSnapshot(params: {
     updated_at: new Date(incomingTs).toISOString(),
   })
   return { updated: true }
-}
-
-export async function listStoredKycRows(limit = 200): Promise<
-  Array<{
-    customerId: string
-    walletPublicKey: string
-    status: EtherfuseKycStatus
-    approvedAt: string | null
-    currentRejectionReason: string | null
-    updatedAt: string
-  }>
-> {
-  try {
-    const rows = await listKycStates(limit)
-    return rows.map((row) => ({
-      customerId: row.customer_id,
-      walletPublicKey: row.wallet_public_key,
-      status: row.status as EtherfuseKycStatus,
-      approvedAt: row.approved_at,
-      currentRejectionReason: row.current_rejection_reason,
-      updatedAt: row.updated_at,
-    }))
-  } catch {
-    return []
-  }
 }
