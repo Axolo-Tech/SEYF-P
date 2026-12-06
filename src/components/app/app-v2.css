@@ -49,7 +49,6 @@ button.nudge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 
 /* ---------- Ahorro ---------- */
 .savings-hero { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; }
-.savings-hero .growth { margin: 0 -4px -6px 0; }
 .strat-card {
   display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-card); cursor: pointer;
   background: linear-gradient(120deg, color-mix(in srgb, var(--sc) 17%, var(--surface)) 0%, var(--surface) 62%);
@@ -111,39 +110,12 @@ button.nudge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .sheet-head .ic { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--surface-3); color: var(--txt); }
 
 /* ---------- animaciones ---------- */
-.growth { display: block; overflow: visible; flex-shrink: 0; }
-.growth .gb { transform-box: fill-box; transform-origin: 50% 100%; animation: gbRise .9s cubic-bezier(.2,.8,.2,1) both; }
-.growth .gb.b1 { animation-delay: .08s; } .growth .gb.b2 { animation-delay: .16s; }
-.growth .gb.b3 { animation-delay: .24s; } .growth .gb.b4 { animation-delay: .32s; }
-.growth .gb-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gbDraw 1.1s .45s ease-out forwards; }
-.growth .gb-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: gbDot .3s 1.4s ease-out forwards; }
-.growth.live .gb.b4 { animation: gbRise .9s .32s cubic-bezier(.2,.8,.2,1) both, gbBreathe 2.8s 1.4s ease-in-out infinite; }
-.growth.live .gb-dot { animation: gbDot .3s 1.4s ease-out forwards, gbPing 2.8s 1.7s ease-in-out infinite; }
-@keyframes gbRise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes gbDraw { to { stroke-dashoffset: 0; } }
-@keyframes gbDot { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
-@keyframes gbBreathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.05); } }
-@keyframes gbPing { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
-
 .vault-dial { display: inline-flex; flex-shrink: 0; }
 .vault-dial .vd-wheel { transform-box: fill-box; transform-origin: center; animation: vdSpin 7s cubic-bezier(.6,0,.3,1) infinite; }
 @keyframes vdSpin { 0%, 12% { transform: rotate(0); } 40% { transform: rotate(150deg); } 62% { transform: rotate(60deg); } 85%, 100% { transform: rotate(0); } }
 
-.adv-bolt { display: block; overflow: visible; flex-shrink: 0; }
-.adv-bolt .ab-coin { transform-box: fill-box; transform-origin: center; animation: abPulse 2.4s ease-in-out infinite; }
-.adv-bolt .ab-ring { transform-box: fill-box; transform-origin: center; animation: abRing 2.4s ease-out infinite; }
-.adv-bolt .ab-spark { opacity: 0; animation: abSpark 2.4s ease-in-out infinite; }
-.adv-bolt .ab-spark.s1 { animation-delay: .5s; }
-.adv-bolt .ab-spark.s2 { animation-delay: 1.1s; }
-@keyframes abPulse { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.06) rotate(-4deg); } }
-@keyframes abRing { 0% { transform: scale(.8); opacity: .6; } 100% { transform: scale(1.12); opacity: 0; } }
-@keyframes abSpark { 0%, 100% { opacity: 0; transform: translateY(4px); } 50% { opacity: 1; transform: translateY(-4px); } }
-
 @media (prefers-reduced-motion: reduce) {
-  .growth .gb, .growth .gb-line, .growth .gb-dot,
-  .vault-dial .vd-wheel, .adv-bolt .ab-coin, .adv-bolt .ab-ring, .adv-bolt .ab-spark { animation: none; }
-  .growth .gb-line { stroke-dashoffset: 0; }
-  .growth .gb-dot { opacity: 1; }
+  .vault-dial .vd-wheel { animation: none; }
 }
 
 /* =====================================================================
