@@ -132,11 +132,14 @@ para Stellar; Audit Bank del SCF para la auditoría.
 - Mainnet: **Protocol 30 (Bell)**, activo desde el 23-nov-2026 (guía de actualización de SDF):
   direcciones de contrato *muxed* `W…` (CAP-84), verificación ML-DSA en contratos (CAP-87) y
   tiempos de cierre en milisegundos (CAP-88).
-- `@stellar/stellar-sdk`: la última es **17.4.0**; las líneas con Protocol 30 son 17.3.0+ y
-  16.4.0+ (en 16.4.x, `Address` y `scValToNative` fallan con direcciones `W…`). **El repo sigue en
-  14.6.1**, que no está en esa lista. Tras la activación, el keeper lee eventos de mainnet y las
-  rutas de solo lectura (precios de Reflector, vault de DeFindex) responden; los flujos con firma
-  no se han probado con 14.6.1 sobre Protocol 30. Pendiente: subir el SDK.
+- `@stellar/stellar-sdk`: las líneas con Protocol 30 son 17.3.0+ y 16.4.0+ (la última es
+  **17.5.0**; en 16.4.x, `Address` y `scValToNative` fallan con direcciones `W…`). **El repo usa
+  16.4.1** (etiqueta `lts-16` de npm) desde el PR #105. Con esa versión se probaron, con cuentas
+  reales de testnet sobre Protocol 30, el alta patrocinada, la trustline de USDC, una invocación
+  al contrato con fee-bump del sponsor y SEP-10; en mainnet, solo lectura del contrato y el keeper
+  en modo de prueba. Pendiente: probar con Pollar en el navegador el depósito y retiro del vault y
+  abrir y repagar un adelanto. La 17 no se adoptó: reescribe la capa XDR y activa por defecto la
+  autorización v2 de Soroban (CAP-71).
 - Herramientas vigentes: Stellar CLI 30.0.1, Soroban Rust SDK 30.0.0 (el contrato usa 29.0.1).
 - Horizon en fin de vida (sin features nuevas) → Stellar RPC + Portfolio APIs.
 - Launchtube retirado → OpenZeppelin Relayer / Stellar Channels.
