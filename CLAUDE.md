@@ -33,7 +33,8 @@ testnet; en mainnet la UI los muestra como "próximamente" (`NEXT_PUBLIC_SPEI_EN
 ## Stack
 
 - Next.js 16.2.6 (App Router), React 19.2, TypeScript 5.9, Tailwind v4.
-- `@stellar/stellar-sdk` 14.6: Horizon para cuentas y envíos, Soroban RPC para contratos.
+- `@stellar/stellar-sdk` 16.4 (línea LTS de SDF con Protocol 30; pide Node 22): Horizon para
+  cuentas y envíos, Soroban RPC para contratos.
 - Pollar (`@pollar/core`, `@pollar/react` 0.12): login y wallet embebida.
 - DeFindex SDK 0.3: vault USDC (Meru). Blend se usa a través de DeFindex.
 - Soroswap SDK 0.5 y SDEX: swaps y path payments.
