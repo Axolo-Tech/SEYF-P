@@ -137,7 +137,9 @@ function allowedUsdcIssuers(): Set<string> {
 
 function isUsdc(asset: Asset): boolean {
   return (
-    !asset.isNative() && asset.getCode() === 'USDC' && allowedUsdcIssuers().has(asset.getIssuer())
+    !asset.isNative() &&
+    asset.getCode() === 'USDC' &&
+    allowedUsdcIssuers().has(asset.getIssuer() ?? '')
   )
 }
 
