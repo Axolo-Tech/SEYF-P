@@ -7,9 +7,6 @@ import { usdcIssuer } from '@/lib/stellar/usdc'
 /** USDC de los vaults DeFindex de testnet (Palta Labs); no es el de Circle en SDEX. */
 export const DEFINDEX_USDC_ISSUER_TESTNET = 'GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56'
 
-export const DEFINDEX_FACTORY_ADDRESS =
-  'CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32'
-
 export type DefindexStrategyId = 'cetes' | 'usdc' | 'xlm'
 
 /** planId del cuestionario de riesgo → estrategia DeFindex. */

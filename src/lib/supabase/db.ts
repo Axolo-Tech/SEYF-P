@@ -167,17 +167,6 @@ export async function upsertKycState(row: KycStateRow) {
   await sb.from("kyc_state").upsert(row, { onConflict: "customer_id,wallet_public_key" });
 }
 
-export async function listKycStates(limit = 200): Promise<KycStateRow[]> {
-  const sb = getSupabase();
-  if (!sb) return [];
-  const { data } = await sb
-    .from("kyc_state")
-    .select(KYC_COLS)
-    .order("updated_at", { ascending: false })
-    .limit(limit);
-  return (data as KycStateRow[]) ?? [];
-}
-
 // ---------- Sesión de onboarding Etherfuse (wallet Stellar → customer) ----------
 export interface OnboardingSessionRow {
   wallet_public_key: string;
@@ -215,12 +204,6 @@ export async function upsertOnboardingSession(row: {
     },
     { onConflict: "wallet_public_key" },
   );
-}
-
-export async function deleteOnboardingSession(walletPublicKey: string) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await sb.from("onboarding_sessions").delete().eq("wallet_public_key", walletPublicKey);
 }
 
 // ---------- Acuerdos del KYC ----------
@@ -306,33 +289,6 @@ export async function bumpRateLimitBucket(
   const { error: writeError } = await sb.from("rate_limit_buckets").update({ hits }).eq("bucket_key", bucketKey);
   if (writeError) throw new Error(`rate_limit_buckets: ${writeError.message}`);
   return { hits, expiresAt: row.expires_at };
-}
-
-// ---------- Adelantos de liquidez ----------
-export async function getAdvanceSessionRow(customerId: string): Promise<Record<string, unknown> | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const { data } = await sb
-    .from("advance_sessions")
-    .select("payload")
-    .eq("customer_id", customerId)
-    .maybeSingle();
-  return (data?.payload as Record<string, unknown>) ?? null;
-}
-
-export async function upsertAdvanceSessionRow(customerId: string, payload: Record<string, unknown>) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await sb.from("advance_sessions").upsert(
-    { customer_id: customerId, payload, updated_at: new Date().toISOString() },
-    { onConflict: "customer_id" },
-  );
-}
-
-export async function deleteAdvanceSessionRow(customerId: string) {
-  const sb = getSupabase();
-  if (!sb) return;
-  await sb.from("advance_sessions").delete().eq("customer_id", customerId);
 }
 
 // ---------- Lock onramp ----------

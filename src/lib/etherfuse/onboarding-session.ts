@@ -4,7 +4,6 @@ import { normalizeStellarPublicKey } from '@/lib/etherfuse/stellar-public-key'
 import {
   getStoredOnboardingSession,
   saveStoredOnboardingSession,
-  clearStoredOnboardingSession,
 } from '@/lib/seyf/onboarding-session-store'
 
 /** Nombre httpOnly; mantenida como fallback de compatibilidad. */
@@ -116,23 +115,6 @@ export async function saveEtherfuseOnboardingSession(
     jar.set(COOKIE_NAME, JSON.stringify(normalized), cookieOptions())
   } catch {
     // En RSC sin response (e.g. middleware), ignorar
-  }
-}
-
-/**
- * Borra la sesión de Supabase y la cookie.
- */
-export async function clearEtherfuseOnboardingSession(
-  walletPublicKey?: string,
-): Promise<void> {
-  if (walletPublicKey) {
-    await clearStoredOnboardingSession(normalizeStellarPublicKey(walletPublicKey))
-  }
-  try {
-    const jar = await cookies()
-    jar.delete(COOKIE_NAME)
-  } catch {
-    // noop
   }
 }
 

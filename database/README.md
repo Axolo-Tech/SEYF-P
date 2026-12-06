@@ -47,7 +47,7 @@ SUPABASE_SERVICE_ROLE_KEY=<service_role_key>          # NUNCA en el cliente
 | `onboarding_sessions` | Mapa wallet Stellar → `{customerId, bankAccountId}` de Etherfuse | `wallet_public_key` | `lib/seyf/onboarding-session-store` |
 | `kyc_agreements` | Aceptación de términos Etherfuse | `(customer_id, wallet_public_key)` | `lib/seyf/agreements-state-store` |
 | `rate_limit_buckets` | Rate limiting server-side (hits, expira) | `bucket_key` | `lib/seyf/guards` |
-| `advance_sessions` | Estado del cálculo de adelanto (payload jsonb) | `customer_id` | flujo de adelanto |
+| `advance_sessions` | Histórico: sesiones de un adelanto en MXN (monto, comisión, orden; payload jsonb). El adelanto actual vive en el contrato `seyf_advance` | `customer_id` | Ninguno: las funciones que la leían y escribían salieron en diciembre de 2026; la tabla se conserva |
 | `onramp_locks` | Lock distribuido para evitar órdenes onramp concurrentes | `customer_id` | `/api/seyf/etherfuse/order/onramp` |
 
 ## Contador del rate limit

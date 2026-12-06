@@ -199,26 +199,3 @@ export function extractEtherfuseErrorMessage(
   const t = fallbackText.trim();
   return t.length > 0 ? t.slice(0, maxLen) : "Error desconocido de Etherfuse";
 }
-
-/** Verifies the API key against GET /ramp/me (sandbox or prod per ETHERFUSE_API_BASE_URL). */
-export async function verifyEtherfuseApiKey(): Promise<{
-  ok: true;
-  organization: { id: string; displayName: string; approvedAt: string | null };
-}> {
-  const res = await etherfuseFetch("/ramp/me", { method: "GET" });
-  const { json, text } = await etherfuseReadBody<{
-    id: string;
-    displayName: string;
-    approvedAt: string | null;
-  }>(res);
-  if (!res.ok) {
-    const msg = extractEtherfuseErrorMessage(json, text, 500);
-    throw new Error(`Etherfuse /ramp/me falló (${res.status}): ${msg}`);
-  }
-  if (!json || typeof json !== "object") {
-    throw new Error(
-      `Etherfuse /ramp/me: respuesta no JSON (${res.status}): ${text.slice(0, 500)}`,
-    );
-  }
-  return { ok: true as const, organization: json };
-}

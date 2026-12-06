@@ -35,14 +35,6 @@ export const ETHERFUSE_BLOCKCHAINS = [
 
 export type EtherfuseBlockchain = (typeof ETHERFUSE_BLOCKCHAINS)[number];
 
-export type EtherfuseOnboardingMode = "hosted" | "programmatic";
-
-export function getEtherfuseOnboardingMode(): EtherfuseOnboardingMode {
-  const v = process.env.ETHERFUSE_ONBOARDING_MODE?.trim().toLowerCase();
-  if (v === "programmatic") return "programmatic";
-  return "hosted";
-}
-
 /** MVP SEYF: solo Stellar (MXNe / Stablebonds). */
 export function getEtherfuseDefaultBlockchain(): EtherfuseBlockchain {
   const v = process.env.ETHERFUSE_DEFAULT_BLOCKCHAIN?.trim().toLowerCase();

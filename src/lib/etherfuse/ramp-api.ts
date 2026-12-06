@@ -90,34 +90,6 @@ export function pickCetesTargetIdentifier(
 }
 
 /**
- * Activo crypto a vender en offramp (preferencia: CETES → MXNe → USDC → .env o primer identifier).
- * `ETHERFUSE_OFFRAMP_SOURCE_ASSET` solo si coincide con un `identifier` de la lista o la lista está vacía.
- */
-export function pickOfframpSourceIdentifier(
-  assets: RampableAssetRow[],
-  explicit?: string | null,
-): string | null {
-  const trimmed = explicit?.trim();
-  if (trimmed) return trimmed;
-  const fromEnv = process.env.ETHERFUSE_OFFRAMP_SOURCE_ASSET?.trim();
-  const prefs = ["CETES", "MXNE", "USDC"];
-  for (const sym of prefs) {
-    const row = assets.find(
-      (a) => (a.symbol ?? "").toUpperCase() === sym.toUpperCase(),
-    );
-    if (row?.identifier) return row.identifier;
-  }
-  if (fromEnv && assets.length > 0) {
-    const inList = assets.some((a) => (a.identifier ?? "").trim() === fromEnv);
-    if (inList) return fromEnv;
-  }
-  const first = assets.find((a) => a.identifier?.length);
-  if (first?.identifier) return first.identifier;
-  if (fromEnv) return fromEnv;
-  return null;
-}
-
-/**
  * POST /ramp/quote (offramp: crypto → MXN)
  * @see https://docs.etherfuse.com/guides/testing-offramps
  */

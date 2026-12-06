@@ -9,7 +9,6 @@
 import {
   getOnboardingSession,
   upsertOnboardingSession,
-  deleteOnboardingSession,
 } from '@/lib/supabase/db'
 
 export type StoredOnboardingSession = {
@@ -48,13 +47,5 @@ export async function saveStoredOnboardingSession(
     })
   } catch (e) {
     console.warn('[onboarding-store] Supabase set failed:', e)
-  }
-}
-
-export async function clearStoredOnboardingSession(walletPublicKey: string): Promise<void> {
-  try {
-    await deleteOnboardingSession(walletPublicKey)
-  } catch (e) {
-    console.warn('[onboarding-store] Supabase del failed:', e)
   }
 }
