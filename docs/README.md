@@ -23,13 +23,14 @@ Read in this order:
 | [deploy-railway.md](deploy-railway.md) | Spanish | Railway migration, prepared and not executed; production is on Vercel |
 | [../database/README.md](../database/README.md) | Spanish | What Supabase stores and how to apply the schema |
 | [seyf-context.md](seyf-context.md) | Spanish | The four Stellar checks to run before building (guide for agents) |
+| [figma.md](figma.md) | English | How to turn Figma designs into code here: tokens, CSS classes, icons (guide for agents) |
 
 ## HackMeridian 2026
 
 | Document | Language | What it covers |
 |---|---|---|
 | [hackmeridian-2026.md](hackmeridian-2026.md) | English | Scorecard against the judging criteria |
-| [hackmeridian-12h.md](hackmeridian-12h.md) | Spanish | The 12-hour plan the scorecard cites as evidence of the event goals |
+| [historico/hackmeridian-12h.md](historico/hackmeridian-12h.md) | Spanish | The 12-hour plan the scorecard cites as evidence of the event goals |
 
 ## Assets and tooling
 

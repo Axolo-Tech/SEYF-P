@@ -30,15 +30,11 @@ POST /api/auth/sep10 { transaction } → { token, expires_in, account }
 | Cliente (firma + caché) | `src/lib/stellar/sep10-client.ts`, `auth-token.ts` |
 | Minteo automático al conectar | `src/components/providers/SeyfAuthBridge.tsx` |
 
-**Regla de autorización: `wallet === sub`, sin excepciones.** Una dirección EVM
-(Privy) no se puede probar con una llave Stellar, así que `store.ts` reescribe
-el parámetro `wallet` con la cuenta de la sesión antes de cada llamada. La
-identidad de los datos es la cuenta Stellar.
-
-> **Consecuencia:** las filas de Supabase guardadas con la dirección EVM quedan
-> huérfanas (en testnet, datos de demo). Si hay que conservarlas, el camino es
-> firmar un mensaje con la wallet EVM de Privy y verificarlo en el servidor para
-> ligar las dos identidades — es el pendiente §3.2 del roadmap.
+**Regla de autorización: `wallet === sub`, sin excepciones.** `store.ts`
+reescribe el parámetro `wallet` con la cuenta de la sesión antes de cada
+llamada: la identidad de los datos es la cuenta Stellar. Las filas que la
+versión EVM anterior guardó con otra dirección quedaron sin dueño; la decisión
+está en `docs/mainnet-readiness.md`.
 
 Cuenta no existente en el ledger → se verifica contra la master key (lo que
 manda SEP-10). Cuenta ya creada → se exige el `med_threshold` real con sus
@@ -129,9 +125,9 @@ contrato (SAC) se derivan del activo con `Asset.contractId()`, no se hardcodean.
 ticker privado de Bitso: off-chain, con API key, en el camino crítico.
 
 **Cómo queda.** Reflector publica los precios como contratos Soroban (SEP-40), y
-su feed de divisas **incluye MXN**. `/api/prices/mxn` consulta el oráculo
-primero y deja Bitso como respaldo; la respuesta ahora dice de dónde salió cada
-precio (`sources`).
+su feed de divisas **incluye MXN**. `/api/prices/mxn` toma de Reflector el precio
+de cada activo (el de CETES sale de Etherfuse, solo en testnet) y la respuesta
+dice de dónde salió cada uno (`sources`). Bitso ya no está en el camino.
 
 | Feed | Mainnet | Testnet |
 |---|---|---|
@@ -153,31 +149,24 @@ assets del feed FX: EUR, GBP, CHF, CAD, MXN, ARS, BRL, THB, XAU
 
 ---
 
-## 5. Pendientes del punto 4 — decisión antes de código
+## 5. Evaluados: qué se decidió y qué sigue abierto
 
-Estos tres no se implementaron porque no son huecos técnicos: son decisiones de
-producto que cambiarían piezas que hoy funcionan.
+### Trustless Work (escrow para el adelanto) — descartado
 
-### Trustless Work (escrow para el adelanto)
+Se evaluó el 25 de octubre de 2026 y se descartó: el escrow no puede depositar
+en DeFindex, no tiene bloqueo por tiempo y congela los montos al fondear. El
+adelanto corre en el contrato propio `seyf_advance` (`soroban/`), con la
+tesorería dentro del contrato; el detalle está en `docs/seyf-context.md`
+§Check 4 y en `docs/contracts.md`.
 
-El SDK existe (`@trustless-work/escrow`) y necesita API key. Lo que falta no es
-el cableado sino el **modelo**: el adelanto de SEYF es un cash-out de rendimiento
-futuro al 0%, no un préstamo. Para un escrow hay que definir quién aprueba, quién
-libera y quién resuelve disputas — y hoy el adelanto se liquida contra
-`advance_sessions` en Supabase. Inventar esos roles sería inventar el producto.
+### SEP-6 / SEP-24 + Anchor Platform — abierto
 
-**Decidir:** ¿el escrow retiene el principal de la bóveda, el rendimiento
-cedido, o el adelanto hasta el repago?
-
-### SEP-6 / SEP-24 + Anchor Platform
-
-Cambiaría tres rampas a medida que hoy funcionan (Etherfuse, Dynerox, Juno) por
-una estándar. Es una migración, no una suma, y arrancarla sin decidirlo rompería
-el on-ramp en producción.
+Hoy la única rampa MXN es Etherfuse, integrada solo en testnet; en mainnet la
+app la muestra como "próximamente". Pasar a SEP-6/SEP-24 con Anchor Platform
+sería una migración, no una suma.
 
 **Decidir:** ¿se quiere ser cliente de anclas, o ancla uno mismo? El ángulo
-México que vale medir antes: cash-in/cash-out físico sobre USDC, que ningún
-neobank mexicano tiene.
+México que vale medir antes: entrada y salida de efectivo físico sobre USDC.
 
 ### Stellar Disbursement Platform
 

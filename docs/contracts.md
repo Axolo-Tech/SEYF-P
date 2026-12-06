@@ -1,7 +1,7 @@
 # `seyf_advance` — yield advance contract
 
 > Source: [`soroban/seyf_advance`](../soroban/seyf_advance) · Deployments and every hash, in Spanish:
-> [`soroban/DEPLOYMENTS.md`](../soroban/DEPLOYMENTS.md) · Plan: [`docs/hackmeridian-12h.md`](hackmeridian-12h.md)
+> [`soroban/DEPLOYMENTS.md`](../soroban/DEPLOYMENTS.md) · Plan: [`docs/historico/hackmeridian-12h.md`](historico/hackmeridian-12h.md)
 
 ## What it does
 

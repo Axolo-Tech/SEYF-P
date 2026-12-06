@@ -16,7 +16,8 @@ rutas o archivos que ya salieron del repo.
 | [seyf-roadmap-pendientes.md](seyf-roadmap-pendientes.md) | junio de 2026 | Inventario de pendientes del PRD | Issues y PRs del repo |
 | [etherfuse-kyc-stablebonds.md](etherfuse-kyc-stablebonds.md) | junio de 2026 | Bitácora de la integración de Etherfuse (KYC y CETES) | El código en `src/lib/etherfuse` y `src/lib/seyf` |
 | [etherfuse-pollar-boveda.md](etherfuse-pollar-boveda.md) | junio de 2026 | Bitácora: KYC en Perfil, Pollar sin modal y bóveda soberana | El código en `src/lib/etherfuse` y `src/lib/seyf` |
-| [hackmeridian-plan.md](hackmeridian-plan.md) | 25 de octubre de 2026 | Primer plan de HackMeridian | [hackmeridian-12h.md](../hackmeridian-12h.md) |
+| [hackmeridian-plan.md](hackmeridian-plan.md) | 25 de octubre de 2026 | Primer plan de HackMeridian | [hackmeridian-12h.md](hackmeridian-12h.md) |
+| [hackmeridian-12h.md](hackmeridian-12h.md) | 25 de octubre de 2026 | Plan de 12 horas de HackMeridian; lo cita el [scorecard](../hackmeridian-2026.md) | [README](../../README.es.md) y [contracts.md](../contracts.md) |
 
 Otros materiales de la etapa anterior ya salieron del árbol y siguen consultables por commit:
 

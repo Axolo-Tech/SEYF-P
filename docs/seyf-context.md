@@ -1,10 +1,12 @@
 # SEYF — contexto Stellar y los 4 checks
 
-> Plan vigente del hackathon: `docs/hackmeridian-12h.md`. El adelanto usa `seyf_advance` con la
-> tesorería dentro del contrato; `seyf-lock` se archiva en la rama `archive/seyf-lock`.
+> Plan de HackMeridian (octubre de 2026, histórico): `docs/historico/hackmeridian-12h.md`. El
+> adelanto usa `seyf_advance` con la tesorería dentro del contrato; `seyf-lock` está archivado en
+> la rama `archive/seyf-lock`.
 
 Correr estos 4 checks antes de construir cualquier cosa sobre Stellar en SEYF.
-Verificados el **2026-10-25** (mainnet en Protocol 29). Revalidar si pasa >1 mes.
+Verificados el **2026-10-25** (mainnet en Protocol 29). **Pendiente de revalidar:** pasó más de
+un mes desde esa fecha.
 
 | # | Check | Fuente | Para qué |
 |---|---|---|---|
@@ -77,7 +79,7 @@ prompt (`reprompt.sh`) en todos los proyectos, y manda un ping de telemetría.
 |---|---|
 | `deploy-stellar-mainnet` | B3 — 3 gates: verificación, mecánica, post-deploy |
 | `stellar-competitive-landscape` | pitch: competidores con datos |
-| `scf-round-watcher`, `scf-prescreen-checker`, `scf-submission-drafter`, `scf-budget-builder` | SCF #46 (cierre 2026-11-08) |
+| `scf-round-watcher`, `scf-prescreen-checker`, `scf-submission-drafter`, `scf-budget-builder` | postulaciones al SCF |
 | `review-edge-case-hunter` | revisión antes de entregar |
 | `data/` (guías + catálogos) | lo leen los anteriores |
 
@@ -130,4 +132,4 @@ para Stellar; Audit Bank del SCF para la auditoría.
 - Launchtube retirado → OpenZeppelin Relayer / Stellar Channels.
 - SEP-45 = Web Auth para cuentas de contrato (C-accounts), complemento de SEP-10.
 - USDC mainnet (Circle): `GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`.
-- HackMeridian 2026: entrega lun 26-oct 12:00 Lisboa; categoría Scale; track Stellar Composed. Ver `docs/hackmeridian-12h.md`.
+- HackMeridian 2026 (cerrado): entrega lun 26-oct 12:00 Lisboa; categoría Scale; track Stellar Composed. Ver `docs/historico/hackmeridian-12h.md`.
