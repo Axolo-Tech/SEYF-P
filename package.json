@@ -2,6 +2,7 @@
   "name": "seyf2",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "SEYF — ahorro en USDC sobre Stellar mainnet: wallet Pollar, bóveda DeFindex sobre Blend y adelanto de rendimiento en Soroban.",
   "scripts": {
     "dev": "next dev",
