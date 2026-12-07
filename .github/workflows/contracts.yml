@@ -57,3 +57,20 @@ jobs:
           name: seyf_advance-wasm
           path: soroban/target/wasm32v1-none/release/*.wasm
           if-no-files-found: error
+
+  scout-audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: soroban
+      - name: Install cargo-scout-audit
+        run: cargo install cargo-scout-audit --locked
+      - name: Run Scout static analysis (seyf_advance)
+        working-directory: soroban/seyf_advance
+        run: cargo scout-audit
