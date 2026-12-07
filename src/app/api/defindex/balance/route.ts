@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
+import { Address, nativeToScVal } from '@stellar/stellar-sdk'
 import { getDefindexSDK, defindexNetwork } from '@/lib/defindex/client'
-import { DEFINDEX_STRATEGIES } from '@/lib/defindex/catalog'
 import { defindexErrorText, isDefindexTransientError } from '@/lib/defindex/api-error'
 import { fromUnits, resolveVaultAddress } from '@/lib/defindex/vaults'
 import { isValidStellarPublicKey } from '@/lib/etherfuse/stellar-public-key'
+import { readContract } from '@/lib/advance/soroban'
 
 const zeroBalance = (planId?: string) => ({
   dfTokens: 0,
@@ -13,10 +14,6 @@ const zeroBalance = (planId?: string) => ({
   vaultAddress: resolveVaultAddress(planId),
 })
 
-/**
- * GET /api/defindex/balance?publicKey=G...&planId=conservador
- * Cualquier fallo de DeFindex sin posición → saldo 0 (evita 500 en la UI).
- */
 export async function GET(req: Request) {
   const publicKey = new URL(req.url).searchParams.get('publicKey')?.trim() || ''
   const planId = new URL(req.url).searchParams.get('planId')?.trim() || undefined
@@ -25,8 +22,45 @@ export async function GET(req: Request) {
   if (!vaultAddress) {
     return NextResponse.json({ error: 'DeFindex vault no configurada' }, { status: 503 })
   }
-  if (!isValidStellarPublicKey(publicKey)) {
+  if (!(isValidStellarPublicKey(publicKey) || /^C[A-Z2-7]{55}$/.test(String(publicKey || '').trim().toUpperCase()))) {
     return NextResponse.json({ error: 'publicKey inválida' }, { status: 400 })
+  }
+
+  const hasApiKey = Boolean(process.env.DEFINDEX_API_KEY?.trim())
+
+  if (!hasApiKey) {
+    try {
+      const shares = BigInt(
+        await readContract<bigint>(
+          publicKey,
+          vaultAddress,
+          'balance',
+          [new Address(publicKey).toScVal()],
+          () => undefined,
+        ),
+      )
+      let underlyingRaw = 0
+      if (shares > 0n) {
+        const amounts = await readContract<bigint[]>(
+          publicKey,
+          vaultAddress,
+          'get_asset_amounts_per_shares',
+          [nativeToScVal(shares, { type: 'i128' })],
+          () => undefined,
+        )
+        underlyingRaw = Number(amounts.reduce((acc, a) => acc + BigInt(a), 0n))
+      }
+      const dfNum = Number(shares)
+      return NextResponse.json({
+        dfTokens: dfNum,
+        underlyingBalance: fromUnits(underlyingRaw, planId),
+        underlyingRaw,
+        planId,
+        vaultAddress,
+      })
+    } catch {
+      return NextResponse.json(zeroBalance(planId))
+    }
   }
 
   try {
@@ -43,12 +77,9 @@ export async function GET(req: Request) {
   } catch (e) {
     const detail = defindexErrorText(e)
     if (detail) console.warn('[defindex/balance]', planId, detail)
-    // Rate-limit / 5xx / red intermitente → NO afirmamos 0 (eso borraría el saldo
-    // real en la UI). `unavailable` hace que el cliente conserve el último saldo.
     if (isDefindexTransientError(e)) {
       return NextResponse.json({ planId, vaultAddress, unavailable: true })
     }
-    // Resto (sin posición / cuenta nueva) → saldo 0 real.
     return NextResponse.json(zeroBalance(planId))
   }
 }

@@ -12,7 +12,7 @@ export const noStore = { 'Cache-Control': 'no-store' }
 export const accountSchema = z
   .string()
   .trim()
-  .refine((v) => StrKey.isValidEd25519PublicKey(v), 'Dirección Stellar inválida')
+  .refine((v) => (StrKey.isValidEd25519PublicKey(v) || StrKey.isValidContract(v)), 'Dirección Stellar inválida')
 
 /** Entero positivo en unidades mínimas (cabe en i128). Se prefiere string; se acepta un entero seguro. */
 export const unitsSchema = z

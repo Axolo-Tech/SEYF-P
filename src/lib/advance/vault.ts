@@ -17,16 +17,20 @@ export type VaultPosition = {
   decimals: number
 }
 
+export type VaultContractCall = {
+  contractId: string
+  method: string
+  args: Record<string, unknown>
+}
+
 const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' })
 const i128Vec = (ns: bigint[]) => xdr.ScVal.scvVec(ns.map(i128))
 
-/** Errores del vault: no tenemos su tabla, así que solo se da contexto. */
 const vaultErrors: ContractErrorMessages = (code, contractId) =>
   contractId === vaultContractId() || contractId === ''
     ? `El vault rechazó la operación (código ${code}).`
     : undefined
 
-/** Valor en USDC (unidades mínimas) de `shares` acciones del vault. */
 export async function vaultValueOf(caller: string, shares: bigint): Promise<bigint> {
   if (shares <= 0n) return 0n
   const amounts = await readContract<bigint[]>(
@@ -48,32 +52,67 @@ export async function vaultPosition(address: string): Promise<VaultPosition> {
   return { shares: shares.toString(), value: value.toString(), asset: 'USDC', decimals: USDC_DECIMALS }
 }
 
-/** `deposit(amounts_desired, amounts_min, from, invest=true)`. */
-export function buildVaultDeposit(address: string, amount: bigint): Promise<string> {
-  return buildInvokeXdr(
+/** `deposit(amounts_desired, amounts_min, from, invest=false)`. */
+export async function buildVaultDeposit(
+  address: string,
+  amount: bigint,
+): Promise<{ xdr: string; contractCall: VaultContractCall }> {
+  const contractId = vaultContractId()
+  const minAmount = withSlippage(amount)
+  const xdrStr = await buildInvokeXdr(
     address,
-    vaultContractId(),
+    contractId,
     'deposit',
-    [i128Vec([amount]), i128Vec([withSlippage(amount)]), new Address(address).toScVal(), xdr.ScVal.scvBool(true)],
+    [i128Vec([amount]), i128Vec([minAmount]), new Address(address).toScVal(), xdr.ScVal.scvBool(false)],
     vaultErrors,
   )
+  return {
+    xdr: xdrStr,
+    contractCall: {
+      contractId,
+      method: 'deposit',
+      args: {
+        amounts_desired: [amount.toString()],
+        amounts_min: [minAmount.toString()],
+        from: address,
+        invest: false,
+      },
+    },
+  }
 }
 
 /** `withdraw(withdraw_shares, min_amounts_out, from)`, con el mínimo según el valor actual. */
-export async function buildVaultWithdraw(address: string, shares: bigint): Promise<string> {
+export async function buildVaultWithdraw(
+  address: string,
+  shares: bigint,
+): Promise<{ xdr: string; contractCall: VaultContractCall }> {
+  const contractId = vaultContractId()
   const amounts = await readContract<bigint[]>(
     address,
-    vaultContractId(),
+    contractId,
     'get_asset_amounts_per_shares',
     [i128(shares)],
     vaultErrors,
   )
   if (amounts.length === 0) throw new AdvanceError(502, 'El vault no reportó activos.')
-  return buildInvokeXdr(
+  const minOuts = amounts.map((a) => withSlippage(BigInt(a)))
+  const xdrStr = await buildInvokeXdr(
     address,
-    vaultContractId(),
+    contractId,
     'withdraw',
-    [i128(shares), i128Vec(amounts.map((a) => withSlippage(BigInt(a)))), new Address(address).toScVal()],
+    [i128(shares), i128Vec(minOuts), new Address(address).toScVal()],
     vaultErrors,
   )
+  return {
+    xdr: xdrStr,
+    contractCall: {
+      contractId,
+      method: 'withdraw',
+      args: {
+        withdraw_shares: shares.toString(),
+        min_amounts_out: minOuts.map((m) => m.toString()),
+        from: address,
+      },
+    },
+  }
 }

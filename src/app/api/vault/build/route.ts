@@ -12,11 +12,6 @@ const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('withdraw'), address: accountSchema, shares: unitsSchema }),
 ])
 
-/**
- * POST /api/vault/build { action: 'deposit', address, amount } | { action: 'withdraw', address, shares }
- * Devuelve el XDR preparado y sin firmar; el usuario lo firma con Pollar y se
- * envía por /api/stellar/sponsor/submit.
- */
 export async function POST(request: Request) {
   const limited = await rateLimitResponse(request, 'vault/build', { limit: 30, windowSec: 60 })
   if (limited) return limited
@@ -26,11 +21,11 @@ export async function POST(request: Request) {
 
   try {
     const body = parsed.data
-    const xdr =
+    const built =
       body.action === 'deposit'
         ? await buildVaultDeposit(body.address, body.amount)
         : await buildVaultWithdraw(body.address, body.shares)
-    return NextResponse.json({ xdr }, { headers: noStore })
+    return NextResponse.json(built, { headers: noStore })
   } catch (e) {
     return errorResponse(e, 'vault/build')
   }

@@ -1,7 +1,7 @@
 import 'server-only'
 
 /**
- * Lecturas y XDR del contrato `seyf_advance` (soroban/seyf_advance).
+ * Lecturas y operaciones del contrato `seyf_advance` (soroban/seyf_advance).
  * El contrato bloquea acciones del vault, paga el adelanto desde su tesorería y
  * las libera con `repay` o con `settle` cuando el rendimiento cubre el adelanto.
  */
@@ -9,6 +9,7 @@ import 'server-only'
 import { Address, nativeToScVal } from '@stellar/stellar-sdk'
 import { advanceContractId, withSlippage } from '@/lib/advance/config'
 import { buildInvokeXdr, readContract, type ContractErrorMessages } from '@/lib/advance/soroban'
+import type { VaultContractCall } from '@/lib/advance/vault'
 
 /** `seyf_advance::Error`, con el código de `error.rs`. */
 const ADVANCE_ERRORS: Record<number, string> = {
@@ -152,18 +153,46 @@ export async function buildOpenAdvance(
   shares: bigint,
   termDays: number,
   minAdvance?: bigint,
-): Promise<string> {
+): Promise<{ xdr: string; contractCall: VaultContractCall }> {
+  const contractId = advanceContractId()
   const min = minAdvance ?? withSlippage(BigInt((await quoteAdvance(address, shares, termDays)).advance))
-  return buildInvokeXdr(
+  const xdr = await buildInvokeXdr(
     address,
-    advanceContractId(),
+    contractId,
     'open_advance',
     [addr(address), i128(shares), u32(termDays), i128(min)],
     advanceErrors,
   )
+  return {
+    xdr,
+    contractCall: {
+      contractId,
+      method: 'open_advance',
+      args: {
+        user: address,
+        shares: shares.toString(),
+        term_days: termDays,
+        min_advance: min.toString(),
+      },
+    },
+  }
 }
 
 /** `repay(user)` o `settle(user)` con el propio usuario como fuente. */
-export function buildCloseAdvance(address: string, action: 'repay' | 'settle'): Promise<string> {
-  return buildInvokeXdr(address, advanceContractId(), action, [addr(address)], advanceErrors)
+export async function buildCloseAdvance(
+  address: string,
+  action: 'repay' | 'settle',
+): Promise<{ xdr: string; contractCall: VaultContractCall }> {
+  const contractId = advanceContractId()
+  const xdr = await buildInvokeXdr(address, contractId, action, [addr(address)], advanceErrors)
+  return {
+    xdr,
+    contractCall: {
+      contractId,
+      method: action,
+      args: {
+        user: address,
+      },
+    },
+  }
 }

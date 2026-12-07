@@ -2,14 +2,16 @@ import 'server-only'
 
 /**
  * Lectura y armado de invocaciones Soroban por RPC, sin firmar ni enviar.
- * El usuario firma con Pollar y el envío pasa por /api/stellar/sponsor/submit.
+ * Soporta cuentas clásicas (G...) y Smart Wallets Soroban (C...).
  */
 
 import {
   Account,
   BASE_FEE,
   Contract,
+  Keypair,
   SorobanDataBuilder,
+  StrKey,
   TransactionBuilder,
   rpc,
   scValToNative,
@@ -17,11 +19,15 @@ import {
 } from '@stellar/stellar-sdk'
 import { sorobanRpcUrl, stellarNetworkPassphrase } from '@/lib/stellar/network'
 
-/** Vigencia del XDR armado: Pollar exige timebounds. */
+/** Vigencia del XDR armado. */
 const TX_TIMEOUT_SEC = 300
 
 /** Margen sobre el resourceFee simulado (+15 %), como en `prepare-xdr.ts`. */
 const RESOURCE_FEE_MARGIN_PCT = 115n
+
+/** Cuenta G... dummy para simulaciones de solo lectura cuando el caller es un contrato C... */
+const SIMULATION_READER_PUBLIC_KEY =
+  'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF'
 
 /** Error con status HTTP y mensaje en español para el cliente. */
 export class AdvanceError extends Error {
@@ -36,10 +42,6 @@ export class AdvanceError extends Error {
 /** Traduce el código de error de un contrato a un mensaje; `undefined` si no lo conoce. */
 export type ContractErrorMessages = (code: number, contractId: string) => string | undefined
 
-/**
- * Errores del Stellar Asset Contract (USDC), que aparecen cuando el vault o el
- * adelanto mueven USDC del usuario. Códigos de `ContractError` en stellar-core.
- */
 const SAC_ERRORS: Record<number, string> = {
   10: 'Saldo de USDC insuficiente.',
   13: 'La cuenta no tiene la trustline de USDC.',
@@ -52,7 +54,15 @@ export function sorobanServer(): rpc.Server {
   return server
 }
 
-/** Contrato que originó el error (el más antiguo del log) y su código. */
+function resolveSimulationSource(caller: string): string {
+  if (StrKey.isValidEd25519PublicKey(caller)) return caller
+  const sponsorSecret = process.env.STELLAR_SPONSOR_SECRET?.trim()
+  if (sponsorSecret && StrKey.isValidEd25519SecretSeed(sponsorSecret)) {
+    return Keypair.fromSecret(sponsorSecret).publicKey()
+  }
+  return SIMULATION_READER_PUBLIC_KEY
+}
+
 function contractErrorFrom(simError: string): { contractId?: string; code: number } | null {
   const events = [
     ...simError.matchAll(/contract:(C[A-Z2-7]{55}), topics:\[error, Error\(Contract, #(\d+)\)/g),
@@ -109,7 +119,6 @@ async function simulate(
 /**
  * Llama una función de solo lectura y devuelve su resultado en nativo
  * (`i128` → bigint, structs → objetos, `Option::None` → null).
- * La cuenta fuente no necesita existir: la simulación no consume secuencia.
  */
 export async function readContract<T>(
   caller: string,
@@ -118,14 +127,15 @@ export async function readContract<T>(
   args: xdr.ScVal[],
   messages: ContractErrorMessages,
 ): Promise<T> {
-  const sim = await simulate(invokeTx(new Account(caller, '0'), contractId, method, args), messages)
+  const sourceKey = resolveSimulationSource(caller)
+  const sim = await simulate(invokeTx(new Account(sourceKey, '0'), contractId, method, args), messages)
   if (!sim.result) throw new AdvanceError(502, 'La simulación no devolvió resultado.')
   return scValToNative(sim.result.retval) as T
 }
 
 /**
- * Arma la invocación con la cuenta del usuario como fuente, la simula y la
- * devuelve preparada (footprint, auth y resourceFee) y sin firmar.
+ * Arma la invocación con la cuenta fuente (G... o sponsor para Smart Wallets C...),
+ * la simula y la devuelve preparada (footprint, auth y resourceFee) y sin firmar.
  */
 export async function buildInvokeXdr(
   sourceAddress: string,
@@ -134,9 +144,10 @@ export async function buildInvokeXdr(
   args: xdr.ScVal[],
   messages: ContractErrorMessages,
 ): Promise<string> {
+  const txSourceKey = resolveSimulationSource(sourceAddress)
   let source: Account
   try {
-    source = await sorobanServer().getAccount(sourceAddress)
+    source = await sorobanServer().getAccount(txSourceKey)
   } catch {
     throw new AdvanceError(404, 'La cuenta no existe en la red Stellar.')
   }
@@ -150,8 +161,6 @@ export async function buildInvokeXdr(
     .setResourceFee(resourceFee)
     .build()
 
-  // assembleTransaction pone auth y footprint; el fee total se recalcula
-  // para que cubra el resourceFee con margen más la comisión de inclusión.
   const assembled = rpc.assembleTransaction(tx, sim).build()
   const prepared = TransactionBuilder.cloneFrom(assembled, {
     fee: BASE_FEE,

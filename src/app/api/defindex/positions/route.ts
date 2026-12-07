@@ -11,7 +11,7 @@ import { isValidStellarPublicKey } from '@/lib/etherfuse/stellar-public-key'
  */
 export async function GET(req: Request) {
   const publicKey = new URL(req.url).searchParams.get('publicKey')?.trim() || ''
-  if (!isValidStellarPublicKey(publicKey)) {
+  if (!(isValidStellarPublicKey(publicKey) || /^C[A-Z2-7]{55}$/.test(String(publicKey || "").trim().toUpperCase()))) {
     return NextResponse.json({ error: 'publicKey inválida' }, { status: 400 })
   }
 

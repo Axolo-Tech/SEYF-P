@@ -22,8 +22,7 @@ const bodySchema = z.discriminatedUnion('action', [
 /**
  * POST /api/advance/build
  *   { action: 'open', address, shares, termDays, minAdvance? } | { action: 'repay' | 'settle', address }
- * Devuelve el XDR preparado y sin firmar; el usuario lo firma con Pollar y se
- * envía por /api/stellar/sponsor/submit.
+ * Devuelve { xdr, contractCall } para firmar con la Smart Wallet de Crossmint.
  */
 export async function POST(request: Request) {
   const limited = await rateLimitResponse(request, 'advance/build', { limit: 30, windowSec: 60 })
@@ -34,11 +33,11 @@ export async function POST(request: Request) {
 
   try {
     const body = parsed.data
-    const xdr =
+    const built =
       body.action === 'open'
         ? await buildOpenAdvance(body.address, body.shares, body.termDays, body.minAdvance)
         : await buildCloseAdvance(body.address, body.action)
-    return NextResponse.json({ xdr }, { headers: noStore })
+    return NextResponse.json(built, { headers: noStore })
   } catch (e) {
     return errorResponse(e, 'advance/build')
   }

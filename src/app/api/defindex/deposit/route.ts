@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
+import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk'
 import { z } from 'zod'
 import { getDefindexSDK, defindexNetwork } from '@/lib/defindex/client'
 import { resolveVaultAddress, toUnits } from '@/lib/defindex/vaults'
 import { isValidStellarPublicKey } from '@/lib/etherfuse/stellar-public-key'
+import { AdvanceError, buildInvokeXdr } from '@/lib/advance/soroban'
 
 const bodySchema = z.object({
   caller: z.string().trim().min(56).max(56),
@@ -12,7 +14,13 @@ const bodySchema = z.object({
   planId: z.string().trim().optional(),
 })
 
+const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' })
+const i128Vec = (ns: bigint[]) => xdr.ScVal.scvVec(ns.map(i128))
+
 function extractDefindexError(e: unknown): { message: string; code?: string } {
+  if (e instanceof AdvanceError) {
+    return { message: e.message, code: 'SOROBAN_SIM_ERROR' }
+  }
   let msg = ''
   if (e instanceof Error) {
     msg = e.message
@@ -41,9 +49,6 @@ function extractDefindexError(e: unknown): { message: string; code?: string } {
   return { message: msg, code: undefined }
 }
 
-/**
- * POST /api/defindex/deposit { caller, amount, planId?, slippageBps?, invest? }
- */
 export async function POST(req: Request) {
   try {
     const parsed = bodySchema.safeParse(await req.json().catch(() => null))
@@ -56,14 +61,43 @@ export async function POST(req: Request) {
     if (!vaultAddress) {
       return NextResponse.json({ error: 'DeFindex vault no configurada para este plan.' }, { status: 503 })
     }
-    if (!isValidStellarPublicKey(caller)) {
+    if (!(isValidStellarPublicKey(caller) || /^C[A-Z2-7]{55}$/.test(String(caller || '').trim().toUpperCase()))) {
       return NextResponse.json({ error: 'caller inválido' }, { status: 400 })
     }
 
-    const network = defindexNetwork()
     const units = toUnits(amount, planId)
-    console.info(`[defindex/deposit] vault=${vaultAddress} caller=${caller.slice(0, 8)}… amount=${amount} units=${units} invest=${invest} net=${network}`)
+    const amountBig = BigInt(units)
+    const minBig = (amountBig * BigInt(10_000 - slippageBps)) / 10_000n
 
+    const contractCall = {
+      contractId: vaultAddress,
+      method: 'deposit',
+      args: {
+        amounts_desired: [amountBig.toString()],
+        amounts_min: [minBig.toString()],
+        from: caller,
+        invest,
+      },
+    }
+
+    const hasApiKey = Boolean(process.env.DEFINDEX_API_KEY?.trim())
+    if (!hasApiKey) {
+      const xdrStr = await buildInvokeXdr(
+        caller,
+        vaultAddress,
+        'deposit',
+        [
+          i128Vec([amountBig]),
+          i128Vec([minBig]),
+          new Address(caller).toScVal(),
+          xdr.ScVal.scvBool(invest),
+        ],
+        (code) => `El vault rechazó el depósito (código ${code}).`,
+      )
+      return NextResponse.json({ xdr: xdrStr, vaultAddress, planId, contractCall })
+    }
+
+    const network = defindexNetwork()
     const sdk = getDefindexSDK()
     const res = await sdk.depositToVault(
       vaultAddress,
@@ -71,10 +105,9 @@ export async function POST(req: Request) {
       network,
     )
     if (!res.xdr) {
-      console.error('[defindex/deposit] SDK devolvió sin XDR:', JSON.stringify(res).slice(0, 500))
       return NextResponse.json({ error: 'DeFindex no devolvió XDR de depósito. Intenta con un monto diferente.' }, { status: 502 })
     }
-    return NextResponse.json({ xdr: res.xdr, vaultAddress, planId })
+    return NextResponse.json({ xdr: res.xdr, vaultAddress, planId, contractCall })
   } catch (e) {
     const { message, code } = extractDefindexError(e)
     console.error('[defindex/deposit] ERROR:', e instanceof Error ? e.stack ?? e.message : e)
