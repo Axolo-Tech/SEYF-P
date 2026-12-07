@@ -17,7 +17,6 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useSeyfStellarWallet } from "@/lib/seyf/use-seyf-stellar-wallet";
 import { useWallet } from "@/components/wallet/WalletContext";
 import { STELLAR_VAULTS_ENABLED } from "@/lib/defindex/vaults";
-import { waitForPollarSession } from "@/lib/pollar/client-api";
 import { fundStellarWallet } from "@/lib/seyf/use-ensure-stellar-funding";
 import { Portal } from "./Portal";
 import { Icon } from "./ui";
@@ -87,7 +86,7 @@ export function StellarConnectProvider({ children }: { children: ReactNode }) {
       try {
         // Usa el publicKey que RESUELVE la sesión, no stellar.publicKey del hook:
         // en cuentas nuevas el hook aún no re-derivó el publicKey en este render.
-        const { publicKey } = await waitForPollarSession(stellarRef.current.getClient, { timeoutMs: 20_000 });
+        const publicKey = stellarRef.current.publicKey;
         // Fondea la wallet con XLM (testnet) para pagar fees de firmas (trustline,
         // depósitos). Idempotente y NO debe bloquear la activación: si friendbot
         // tarda o falla, seguimos — el depósito reintenta el fondeo más adelante.

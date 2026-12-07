@@ -5,8 +5,7 @@
  * usuario co-firma con Pollar, y el envío va en fee-bump (el negocio paga).
  */
 
-import type { PollarClient } from '@pollar/core'
-import { pollarSignXdr } from '@/lib/pollar/client-api'
+import type { CrossmintStellarClient } from '@/lib/wallet/crossmint-stellar'
 import { apiErrorMessage } from '@/lib/seyf/api-error-message'
 import { seyfAuthHeaders } from '@/lib/stellar/auth-token'
 
@@ -24,16 +23,11 @@ async function postAuthed<T>(url: string, body?: unknown): Promise<{ ok: boolean
 
 /** Firma con Pollar y envía por fee-bump. Devuelve el hash de la transacción. */
 async function signAndSubmitSponsored(
-  client: PollarClient,
+  client: CrossmintStellarClient,
   publicKey: string,
   xdr: string,
 ): Promise<string> {
-  const signedXdr = await pollarSignXdr(client, xdr, publicKey)
-  const { ok, data } = await postAuthed<SubmitResponse>('/api/stellar/sponsor/submit', { signedXdr })
-  if (!ok || !data.txHash) {
-    throw new Error(apiErrorMessage(data.error, 'La transacción no se confirmó en la red'))
-  }
-  return data.txHash
+  return client.signAndSubmitXdr(xdr)
 }
 
 /**
@@ -41,7 +35,7 @@ async function signAndSubmitSponsored(
  * Si ya existe, no hace nada.
  */
 export async function ensureSponsoredAccount(
-  client: PollarClient,
+  client: CrossmintStellarClient,
   publicKey: string,
 ): Promise<{ created: boolean; txHash?: string }> {
   const { ok, data } = await postAuthed<XdrResponse>('/api/stellar/sponsor/create-account')
@@ -58,7 +52,7 @@ export async function ensureSponsoredAccount(
 
 /** Abre una trustline con la reserva pagada por el negocio. */
 export async function ensureSponsoredTrustline(
-  client: PollarClient,
+  client: CrossmintStellarClient,
   publicKey: string,
   assetCode: string,
   assetIssuer: string,

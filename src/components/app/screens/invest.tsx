@@ -16,7 +16,6 @@ import { GrowingAmount, YieldRate } from "../GrowingAmount";
 import { MoneyInput, formatWithCommas } from "../MoneyInput";
 import type { Go } from "../nav";
 import { useWallet } from "@/components/wallet/WalletContext";
-import { usePollar } from "@pollar/react";
 import { useVaultsRail, MAX_VAULTS, type UserVault } from "@/hooks/useVaultsRail";
 import { STELLAR_VAULTS_ONCHAIN } from "@/lib/defindex/vaults";
 import { inferPlanIdForVault, inferStrategyForVault } from "@/lib/defindex/catalog";
@@ -127,8 +126,7 @@ export function ScreenVaults({ go }: { go: Go }) {
   // Ancla del timer del total = lectura de saldo más reciente entre las bóvedas.
   const totalAnchorMs = vaults.reduce((m, v) => Math.max(m, v.updatedAt ?? 0), 0) || undefined;
   const atCap = vaults.length >= MAX_VAULTS;
-  const { isAuthenticated: pollarOk, wallet: pollarWallet } = usePollar();
-  const pollarPk = pollarWallet?.address;
+  const { authenticated: pollarOk, publicKey: pollarPk } = useSeyfStellarWallet();
   const [orphanOnchain, setOrphanOnchain] = useState<
     { planId: string; name: string; assetSymbol: string; underlyingBalance: number; strategyId: string }[]
   >([]);

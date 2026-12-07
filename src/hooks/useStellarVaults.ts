@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { usePollar } from "@pollar/react";
+import { useSeyfStellarWallet } from "@/lib/seyf/use-seyf-stellar-wallet";
 import { store, type StoreVault } from "@/lib/store";
 import { planById } from "@/components/app/data";
 import {
@@ -61,7 +61,7 @@ export const MAX_VAULTS = 5;
 const onchainBalCache = new Map<string, { bal: number; ts: number }>();
 const BAL_TTL_MS = 20_000;
 
-async function postJson(url: string, body: unknown): Promise<{ xdr?: string; error?: unknown }> {
+async function postJson(url: string, body: unknown): Promise<{ xdr?: string; contractCall?: unknown; error?: unknown }> {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -81,8 +81,7 @@ function normalizeVaultMeta(v: StoreVault): StoreVault {
 }
 
 export function useStellarVaults(address?: string) {
-  const { isAuthenticated, wallet, refreshWalletBalance: refreshBalance, getClient } = usePollar();
-  const walletAddress = wallet?.address;
+  const { authenticated: isAuthenticated, publicKey: walletAddress, refreshBalance, getClient } = useSeyfStellarWallet();
   const metaKey = address;
   const publicKey = isAuthenticated ? walletAddress : undefined;
   const onchain = STELLAR_VAULTS_ONCHAIN && Boolean(publicKey);
@@ -95,8 +94,7 @@ export function useStellarVaults(address?: string) {
   const loadKey = `${metaKey ?? ""}|${publicKey ?? ""}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // El vault de DeFindex no tiene tope por usuario; la pantalla acepta uno si lo hubiera.
-  const limits = null as { max: number; available: number } | null;
+  const limits = null as { available?: number; max?: number } | null;
 
   const reload = useCallback(async () => {
     if (!metaKey) {
@@ -217,7 +215,8 @@ export function useStellarVaults(address?: string) {
   }, [reload]);
 
   const signAndSubmit = useCallback(
-    async (xdr: string): Promise<string> => signAndSubmitDefindexXdr(xdr, getClient),
+    async (xdr: string, contractCall?: import("@/lib/wallet/crossmint-stellar").StellarContractCall): Promise<string> =>
+      signAndSubmitDefindexXdr(xdr, getClient, contractCall),
     [getClient],
   );
 
@@ -257,7 +256,7 @@ export function useStellarVaults(address?: string) {
   const updateBalance = useCallback(
     async (id: string, delta: number): Promise<string | undefined> => {
       if (delta === 0) return;
-      if (!publicKey) throw new Error("Conecta tu wallet Stellar (Pollar) para abonar o retirar");
+      if (!publicKey) throw new Error("Conecta tu wallet Stellar (Crossmint) para abonar o retirar");
       if (!onchain) return;
 
       const vault = vaults.find((x) => x.id === id);
@@ -319,7 +318,7 @@ export function useStellarVaults(address?: string) {
           const reason = typeof data.error === "string" ? data.error : "No se pudo construir la transacción DeFindex";
           throw new Error(reason);
         }
-        const hash = await signAndSubmit(data.xdr);
+        const hash = await signAndSubmit(data.xdr, data.contractCall as import("@/lib/wallet/crossmint-stellar").StellarContractCall | undefined);
         onchainBalCache.delete(`${publicKey}:${planId}`);
 
         // Persistir de inmediato en Supabase (suma/resta) y reanclar el money timer.

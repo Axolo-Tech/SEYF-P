@@ -5,7 +5,6 @@
 import { useState } from "react";
 import { useSeyfStellarWallet } from "@/lib/seyf/use-seyf-stellar-wallet";
 import { stellarWalletNetworkFromEnv } from "@/lib/stellar/network";
-import { rememberLoginEmail } from "@/components/wallet/PollarBridge";
 import { Icon } from "../ui";
 
 export function ScreenLogin({ onBack }: { onBack: () => void }) {
@@ -26,7 +25,6 @@ export function ScreenLogin({ onBack }: { onBack: () => void }) {
 
   const send = () => {
     const mail = email.trim();
-    rememberLoginEmail(mail);
     void stellar.sendCode(mail);
   };
 
@@ -34,7 +32,7 @@ export function ScreenLogin({ onBack }: { onBack: () => void }) {
     return (
       <div className="screen">
         <div className="onb">
-          <div className="alert alert-error">Falta configurar Pollar (NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY). Sin wallet no se puede entrar.</div>
+          <div className="alert alert-error">Falta configurar Crossmint (NEXT_PUBLIC_CROSSMINT_API_KEY). Sin wallet no se puede entrar.</div>
           <button className="btn btn-ghost" style={{ marginTop: 14 }} onClick={onBack}>Volver</button>
         </div>
       </div>

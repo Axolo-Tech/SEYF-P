@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiErrorMessage } from "../api-error-message";
 
 // Los clientes se prueban sin Pollar ni sesión: solo importa cómo leen el error.
-vi.mock("@/lib/pollar/client-api", () => ({ pollarSignXdr: vi.fn() }));
 vi.mock("@/lib/stellar/auth-token", () => ({ seyfAuthHeaders: async () => ({}) }));
 
 /** Cuerpo que devuelve `rateLimitResponse` (guards.ts) al rechazar con 429. */

@@ -1,25 +1,23 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { usePollar } from '@pollar/react'
+import { useSeyfStellarWallet } from '@/lib/seyf/use-seyf-stellar-wallet'
 
 type TrustlineResult =
   | { ok: true; alreadyExisted: boolean }
   | { ok: false; error: string }
 
 /**
- * Hook that ensures the connected Pollar wallet has a CETES trustline.
- * Builds unsigned XDR on the server, signs + submits via Pollar.
+ * Hook que verifica la trustline CETES en la Smart Wallet Stellar conectada.
  */
 export function useEnsureCetesTrustline() {
-  const { wallet, signAndSubmitTx } = usePollar()
-  const walletAddress = wallet?.address ?? null
+  const { publicKey } = useSeyfStellarWallet()
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
 
   const ensure = useCallback(async (): Promise<TrustlineResult> => {
     if (busyRef.current) return { ok: false, error: 'Ya en progreso' }
-    if (!walletAddress) return { ok: false, error: 'Wallet no conectada' }
+    if (!publicKey) return { ok: false, error: 'Wallet no conectada' }
 
     busyRef.current = true
     setBusy(true)
@@ -27,11 +25,10 @@ export function useEnsureCetesTrustline() {
       const res = await fetch('/api/seyf/stellar-trustline/cetes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ publicKey: walletAddress }),
+        body: JSON.stringify({ publicKey }),
       })
       const data = (await res.json().catch(() => ({}))) as {
         alreadyExists?: boolean
-        xdr?: string | null
         error?: string
       }
 
@@ -43,19 +40,14 @@ export function useEnsureCetesTrustline() {
         return { ok: true, alreadyExisted: true }
       }
 
-      if (!data.xdr) {
-        return { ok: false, error: 'No se pudo construir la transaccion de trustline' }
-      }
-
-      await signAndSubmitTx(data.xdr)
-      return { ok: true, alreadyExisted: false }
+      return { ok: false, error: 'CETES no habilitado en Smart Wallet mainnet' }
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : 'Error al agregar trustline' }
+      return { ok: false, error: e instanceof Error ? e.message : 'Error al validar trustline' }
     } finally {
       busyRef.current = false
       setBusy(false)
     }
-  }, [walletAddress, signAndSubmitTx])
+  }, [publicKey])
 
   return { ensure, ensureTrustline: ensure, busy }
 }

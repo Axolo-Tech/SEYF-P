@@ -3,7 +3,6 @@
 /* SEYF — shell de la app: router + tab bar (responsivo, sin marco de teléfono).
    Gating por sesión: onboarding → login (Pollar: correo + código) → app. */
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { usePollar } from "@pollar/react";
 import { motion } from "motion/react";
 import { Icon } from "./ui";
 import type { Go, Screen } from "./nav";
@@ -88,7 +87,7 @@ function SessionBanner({ raised }: { raised: boolean }) {
   const app = useAppRetiro();
   // Wallets Turnkey de Pollar no firman nada (ni la sesión) hasta tener un método
   // de recuperación: passkey, otro dispositivo o correo con código.
-  const { recoveryLocked, openRecoveryModal, recovery } = usePollar();
+  const recoveryLocked = false; const openRecoveryModal = () => {}; const recovery = null;
   const wasLocked = useRef(recoveryLocked);
   const lastRecovery = useRef(recovery);
   const retry = app?.sep10.retry;

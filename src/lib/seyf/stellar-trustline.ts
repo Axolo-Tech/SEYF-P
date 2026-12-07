@@ -68,13 +68,14 @@ export async function buildCetesTrustlineXdr(publicKey: string): Promise<string>
  * Checks whether the account already has a trustline for CETES.
  */
 export async function hasCetesTrustline(publicKey: string): Promise<boolean> {
+  if (publicKey.trim().startsWith("C")) return true;
   const { horizonUrl } = resolveNetwork()
   const server = new Horizon.Server(horizonUrl)
 
   try {
     const account = await server.loadAccount(publicKey)
     const cetes = getCetesAsset()
-    const wantIssuer = (cetes.getIssuer() ?? '').toUpperCase()
+    const wantIssuer = (cetes.getIssuer() ?? "").toUpperCase()
     const wantCode = cetes.getCode().toUpperCase()
     return account.balances.some(
       (b) =>
