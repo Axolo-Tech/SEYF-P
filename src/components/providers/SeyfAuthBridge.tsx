@@ -9,7 +9,7 @@ import { ensureSeyfSession } from '@/lib/stellar/sep10-client'
  * Sincroniza el estado de sesión de Crossmint con el token SEP-10/JWT de SEYF.
  */
 export default function SeyfAuthBridge() {
-  const { authenticated, publicKey, getClient } = useSeyfStellarWallet()
+  const { authenticated, publicKey, jwt, getClient } = useSeyfStellarWallet()
   const wasAuthenticated = useRef(false)
 
   useEffect(() => {
@@ -19,11 +19,11 @@ export default function SeyfAuthBridge() {
     }
     if (peekSeyfAuthToken() && seyfAuthAccount() === publicKey) return
     try {
-      void ensureSeyfSession(getClient(), publicKey)
+      if (jwt) void ensureSeyfSession(getClient(), publicKey, jwt)
     } catch {
       // Si el cliente aún está montando, el siguiente render disparará la sesión
     }
-  }, [authenticated, publicKey, getClient])
+  }, [authenticated, publicKey, jwt, getClient])
 
   useEffect(() => {
     if (wasAuthenticated.current && !authenticated) {

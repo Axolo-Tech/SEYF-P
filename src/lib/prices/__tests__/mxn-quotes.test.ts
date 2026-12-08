@@ -20,7 +20,7 @@ function secuencia(respuestas: (Record<string, number> | undefined)[]): { quotes
   let now = T0;
   respuestas.forEach((r, i) => {
     now = T0 + i * MIN;
-    quotes = mergeQuotes(quotes, r, now);
+    quotes = mergeQuotes(quotes, r as Record<string, number>, now);
   });
   return { quotes, now };
 }
@@ -39,7 +39,7 @@ describe("secuencias de cotización", () => {
     const estados: string[] = [];
     pasos.forEach((r, i) => {
       const now = T0 + i * MIN;
-      quotes = mergeQuotes(quotes, r, now);
+      quotes = mergeQuotes(quotes, r as Record<string, number>, now);
       estados.push(quoteState(quotes.USDC, now));
     });
     expect(estados).toEqual(["fresh", "fresh", "stale", "stale", "stale", "stale", "expired"]);

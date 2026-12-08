@@ -7,6 +7,7 @@ import {
   issueSeyfSession,
   verifyAccountProof,
   verifyMessageProof,
+  verifyCrossmintSession,
   verifySep10Challenge,
 } from '@/lib/stellar/sep10'
 import { isValidStellarPublicKey, normalizeStellarPublicKey } from '@/lib/etherfuse/stellar-public-key'
@@ -88,18 +89,22 @@ export async function POST(request: Request) {
 
   if (body?.mode === 'crossmint') {
     const rawAccount = typeof body.account === 'string' ? body.account.trim() : ''
-    if (!rawAccount || !isValidStellarAddress(rawAccount)) {
-      return NextResponse.json({ error: 'Cuenta Stellar inválida.' }, { status: 400, headers: noStore })
+    const jwt = typeof (body as { jwt?: unknown }).jwt === 'string' ? (body as { jwt: string }).jwt.trim() : ''
+    if (!rawAccount || !jwt) {
+      return NextResponse.json(
+        { error: 'Se requiere cuenta Stellar y token de autenticación Crossmint.' },
+        { status: 400, headers: noStore },
+      )
     }
     try {
-      const account = normalizeStellarAddress(rawAccount)
+      const account = await verifyCrossmintSession(rawAccount, jwt)
       const { token, expiresIn } = issueSeyfSession(account)
       return NextResponse.json({ token, expires_in: expiresIn, account }, { headers: noStore })
     } catch (e) {
       const cfg = configError(e)
       if (cfg) return cfg
-      const message = e instanceof Error ? e.message : 'No se pudo emitir la sesión'
-      return NextResponse.json({ error: message }, { status: 400, headers: noStore })
+      const message = e instanceof Error ? e.message : 'No se pudo verificar la sesión Crossmint'
+      return NextResponse.json({ error: message }, { status: 401, headers: noStore })
     }
   }
 

@@ -45,7 +45,7 @@ function getHorizonBaseUrl(): string {
 
 export function useSeyfStellarWallet() {
   const { wallet: cmWallet, status: walletStatus } = useWallet()
-  const { status: authStatus, user, login: cmLogin, logout: cmLogout } = useCrossmintAuth()
+  const { status: authStatus, user, jwt, login: cmLogin, logout: cmLogout } = useCrossmintAuth()
 
   const isAuthenticated = authStatus === 'logged-in' && Boolean(cmWallet?.address)
   const walletAddress = cmWallet?.address ?? null
@@ -221,6 +221,7 @@ export function useSeyfStellarWallet() {
     wallet,
     publicKey,
     email,
+    jwt,
     assetBalances,
     balancesLoaded,
     xlmBalance,

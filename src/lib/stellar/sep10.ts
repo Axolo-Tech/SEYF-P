@@ -22,7 +22,7 @@ import {
   WebAuth,
   type Transaction,
 } from '@stellar/stellar-sdk'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createPublicKey, randomBytes, verify as cryptoVerify } from 'node:crypto'
 import { horizonUrl, stellarNetworkPassphrase } from '@/lib/stellar/network'
 import { signSeyfJwt, verifySeyfJwt, type SeyfJwtPayload } from '@/lib/stellar/jwt'
 
@@ -332,6 +332,93 @@ export async function verifyMessageProof(message: string, challenge: string, sig
     if (!(e instanceof NotFoundError) && status !== 404) throw e
   }
   return account
+}
+
+
+type CrossmintJwk = { kid?: string; kty: string; n?: string; e?: string; crv?: string; x?: string; y?: string; alg?: string }
+let jwksCache: { url: string; keys: CrossmintJwk[]; fetchedAt: number } | null = null
+
+function crossmintBaseUrl(): string {
+  const key = (process.env.NEXT_PUBLIC_CROSSMINT_API_KEY || process.env.CROSSMINT_SERVER_API_KEY || "").trim()
+  return key.startsWith("ck_production_") || key.startsWith("sk_production_")
+    ? "https://www.crossmint.com"
+    : "https://staging.crossmint.com"
+}
+
+async function fetchCrossmintJwks(baseUrl: string): Promise<CrossmintJwk[]> {
+  const url = `${baseUrl}/.well-known/jwks.json`
+  if (jwksCache && jwksCache.url === url && Date.now() - jwksCache.fetchedAt < 300_000) {
+    return jwksCache.keys
+  }
+  const res = await fetch(url, { cache: "no-store" })
+  if (!res.ok) throw new Error("No se pudieron obtener las llaves públicas de Crossmint.")
+  const data = (await res.json()) as { keys?: CrossmintJwk[] }
+  const keys = data.keys ?? []
+  jwksCache = { url, keys, fetchedAt: Date.now() }
+  return keys
+}
+
+function decodeB64Url(s: string): Buffer {
+  const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - (s.length % 4))
+  return Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/") + pad, "base64")
+}
+
+/**
+ * Verifica la firma criptográfica del JWT emitido por Crossmint Auth (JWKS)
+ * y comprueba que la Smart Wallet C... pertenezca al usuario autenticado.
+ */
+export async function verifyCrossmintSession(account: string, crossmintJwt: string): Promise<string> {
+  const normalized = account.trim().toUpperCase()
+  if (!/^C[A-Z2-7]{55}$/.test(normalized)) {
+    throw new Error("Dirección de Smart Wallet Stellar inválida.")
+  }
+  const parts = crossmintJwt.trim().split(".")
+  if (parts.length !== 3) {
+    throw new Error("Token de autenticación Crossmint inválido.")
+  }
+  const [headerB64, payloadB64, sigB64] = parts
+  const header = JSON.parse(decodeB64Url(headerB64).toString("utf8")) as { alg?: string; kid?: string }
+  const payload = JSON.parse(decodeB64Url(payloadB64).toString("utf8")) as { sub?: string; exp?: number }
+
+  if (!payload.sub || typeof payload.exp !== "number" || payload.exp <= Math.floor(Date.now() / 1000)) {
+    throw new Error("La sesión de Crossmint expiró o es inválida.")
+  }
+
+  const baseUrl = crossmintBaseUrl()
+  const keys = await fetchCrossmintJwks(baseUrl)
+  const jwk = (header.kid ? keys.find((k) => k.kid === header.kid) : keys[0]) ?? keys[0]
+  if (!jwk) {
+    throw new Error("No se encontró clave pública compatible en JWKS de Crossmint.")
+  }
+
+  const pubKey = createPublicKey({ key: jwk as import("node:crypto").JsonWebKey, format: "jwk" })
+  const signedData = Buffer.from(`${headerB64}.${payloadB64}`, "utf8")
+  const signature = decodeB64Url(sigB64)
+  const alg = header.alg === "ES256" ? "sha256" : "RSA-SHA256"
+  const ok = cryptoVerify(alg, signedData, pubKey, signature)
+  if (!ok) {
+    throw new Error("Firma criptográfica del token Crossmint inválida.")
+  }
+
+  // Verificar que la wallet C... realmente pertenezca al usuario dueño de este JWT
+  const walletRes = await fetch(`${baseUrl}/api/2022-06-09/wallets/me:stellar-smart-wallet`, {
+    headers: {
+      Authorization: `Bearer ${crossmintJwt.trim()}`,
+      ...(process.env.NEXT_PUBLIC_CROSSMINT_API_KEY
+        ? { "x-api-key": process.env.NEXT_PUBLIC_CROSSMINT_API_KEY.trim() }
+        : {}),
+    },
+    cache: "no-store",
+  })
+  if (!walletRes.ok) {
+    throw new Error("No se pudo verificar la propiedad de la wallet en Crossmint.")
+  }
+  const walletData = (await walletRes.json()) as { address?: string }
+  if ((walletData.address ?? "").trim().toUpperCase() !== normalized) {
+    throw new Error("La cuenta Stellar no coincide con la wallet autenticada.")
+  }
+
+  return normalized
 }
 
 /** Emite la sesión SEYF para una cuenta ya verificada. */
