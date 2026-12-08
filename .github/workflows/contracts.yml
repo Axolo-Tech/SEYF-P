@@ -70,7 +70,8 @@ jobs:
         with:
           workspaces: soroban
       - name: Install cargo-scout-audit
-        run: cargo install cargo-scout-audit --locked
+        run: rustup component add clippy rust-src
+          cargo install cargo-scout-audit --locked --locked
       - name: Run Scout static analysis (seyf_advance)
         working-directory: soroban/seyf_advance
         run: cargo scout-audit
