@@ -8,7 +8,7 @@
  * servidor nunca tiene fondos ni llaves del usuario.
  */
 
-import type { CrossmintStellarClient } from '@/lib/wallet/crossmint-stellar'
+import type { CrossmintStellarClient, StellarContractCall } from '@/lib/wallet/crossmint-stellar'
 import { apiErrorMessage } from '@/lib/seyf/api-error-message'
 import { seyfAuthHeaders } from '@/lib/stellar/auth-token'
 import { horizonUrl } from '@/lib/stellar/network'
@@ -101,8 +101,10 @@ export async function signAndSubmit(
   client: CrossmintStellarClient,
   publicKey: string,
   xdr: string,
+  contractCall?: StellarContractCall,
 ): Promise<string> {
-  return client.signAndSubmitXdr(xdr)
+  void publicKey
+  return client.signAndSubmitXdr(xdr, contractCall ? { contractCall } : undefined)
 }
 
 /** POST a la ruta que arma el XDR → firma → envío. */
@@ -112,13 +114,18 @@ export async function buildSignSubmit(
   path: '/api/vault/build' | '/api/advance/build',
   body: VaultAction | AdvanceAction,
 ): Promise<string> {
-  const { xdr } = await postJson<{ xdr?: string }>(path, body, 'No se pudo preparar la operación')
-  if (!xdr) throw new Error('El servidor no devolvió la transacción a firmar')
-  return signAndSubmit(client, publicKey, xdr)
+  const { xdr, contractCall } = await postJson<{ xdr?: string; contractCall?: StellarContractCall }>(
+    path,
+    body,
+    'No se pudo preparar la operación',
+  )
+  if (!xdr && !contractCall) throw new Error('El servidor no devolvió la transacción a firmar')
+  return signAndSubmit(client, publicKey, xdr ?? '', contractCall)
 }
 
 /** Crea la cuenta con reserva patrocinada. `null` si ya existía (Pollar la creó). */
 export async function sponsorCreateAccount(client: CrossmintStellarClient, publicKey: string): Promise<string | null> {
+  if (publicKey.startsWith('C')) return null
   const data = await postJson<{ xdr?: string; exists?: boolean }>(
     '/api/stellar/sponsor/create-account',
     {},
@@ -135,6 +142,7 @@ export async function sponsorTrustline(
   assetCode: string,
   assetIssuer: string,
 ): Promise<string> {
+  if (publicKey.startsWith('C')) return 'smart-wallet-native-usdc'
   const { xdr } = await postJson<{ xdr?: string }>(
     '/api/stellar/sponsor/trustline',
     { assetCode, assetIssuer },
