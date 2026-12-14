@@ -202,6 +202,52 @@ segundo se verificó `open_advance` → `settle` → `repay` contra el mismo vau
 En el primero queda abierta una posición de prueba de `seyf-tn-user1` que vence
 el 26 de octubre a las 13:52 UTC.
 
+## Vault DeFindex propio (testnet, 14 de diciembre de 2026): ensayo
+
+Ensayo del vault que reemplazará a Meru. Se crea invocando la factory directo, sin
+el API de DeFindex, con `bash scripts/vault-testnet.sh`. Usó **llaves desechables**:
+ninguna cuenta de esta sección se usará en mainnet. El reset de testnet previsto para
+el 16 de diciembre borra este estado y puede dejar sin efecto los enlaces.
+
+| Pieza (testnet) | Dirección |
+| --- | --- |
+| Vault | `CCZRM4TGIIOIECU75VYKRR65EMVV2OHXBD3DYURH6QS4QUCNIS6XOR5D` |
+| Factory de DeFindex | `CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32` |
+| Estrategia "USDC Blend Strategy" | `CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY` |
+| Router de Soroswap | `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` |
+| Manager (multifirma 3 de 3, llave maestra en 0) | `GAUBKRWYAIUUP4XADK4TIAGGYNDD32GRGXIQLMN7CSZNCPBOLE7PUU2R` |
+
+Factory y estrategia salen de `public/testnet.contracts.json` de `paltalabs/defindex`;
+el router, del archivo equivalente de `soroswap/core`.
+
+Configuración: `upgradable = false`, `vault_fee` 0, símbolo `SEYFUSDC`. La factory
+antepone "DeFindex-Vault-" al nombre, que queda "DeFindex-Vault-SEYF USDC".
+`get_fees` devuelve `[0, 2000]`: la segunda cifra es la comisión de DeFindex en
+puntos base (20 %). Falta leerla en mainnet.
+
+| Paso | Resultado | Transacción |
+| --- | --- | --- |
+| Crear el vault | roles, nombre y símbolo leídos del contrato | [298fdc78…](https://stellar.expert/explorer/testnet/tx/298fdc78183b62377cefbb5d7b50cd0d7ad7b535ce86772236a948e9caaa36da) |
+| `set_emergency_manager` con 2 de 3 firmas | rechazado con `TxBadAuth` | no entra a la red |
+| `set_emergency_manager` con 3 de 3 firmas | el rol cambió | [419ae9d7…](https://stellar.expert/explorer/testnet/tx/419ae9d767e7df1a4095a9976765f11dfc2308b47235617237be62c363b2b46e) |
+| `upgrade` como Manager | rechazado con `NotUpgradable` (#126) | simulación |
+| `deposit` de 1 USDC sin invertir | 1 USDC ocioso | [2b80e0cc…](https://stellar.expert/explorer/testnet/tx/2b80e0cc98c6046a298a25d66b5d92f00395806d6ff76a79a323107c9c7f8c45) |
+| `rebalance` con `Invest` de 0.5 USDC | 4 999 998 invertido en Blend y 5 000 001 ocioso | [5ce08330…](https://stellar.expert/explorer/testnet/tx/5ce083307ed18bc500dfa61caf537dcff989e9b95d59628cd1f5f71c5e82711a) |
+| `withdraw` de 0.8 USDC | entregó 8 000 000; lo que faltaba salió de Blend | [61446e89…](https://stellar.expert/explorer/testnet/tx/61446e8996d8dbcf22eb4fc0ffec14fdcf523218afc844cbc896514ccf75bf9d) |
+| `deposit` de 0.5 USDC con `invest = true` | 6 999 999 invertido y 0 ocioso | [fd6cc0d7…](https://stellar.expert/explorer/testnet/tx/fd6cc0d76797a6d5d2a6839e0aafc10e122a217afe8dcba649f71122674878b5) |
+| `rescue` sin el rol | rechazado (#130) | simulación |
+| `rescue` con la llave de emergencia | todo volvió al vault y la estrategia quedó pausada | [ca0cbef4…](https://stellar.expert/explorer/testnet/tx/ca0cbef4f5e77bc0f2d48f67c44f82fda3d511f6ca83e70056cc437bea8e42fd) |
+| `withdraw` con la estrategia pausada | entregó 999 999 | [a4a4f881…](https://stellar.expert/explorer/testnet/tx/a4a4f881de8866268a0d85ad38ab643d4add34c3fd952fcc082c1bfd41558c29) |
+
+**Margen de cómputo:** en una corrida previa el `rescue` falló con
+`ResourceLimitExceeded` por 196 instrucciones de 7.9 millones
+([b048e15e…](https://stellar.expert/explorer/testnet/tx/b048e15e55a05fe7cfc0ab45683b54574fbb7d6d2e732009e830d4fc682af5c6)): la simulación
+no deja margen. El script ahora usa `--instruction-leeway 2000000`, y el
+procedimiento de emergencia de mainnet debe hacer lo mismo.
+
+**Sin probar:** `seyf_advance` contra este vault, `unpause_strategy` y rendimiento
+acumulado durante días. Nada de esta sección se ha desplegado en mainnet.
+
 ## Bóveda Ship It (`seyf_boveda`, testnet) — reto exprés 2026-11-26
 
 Contrato de reto, **solo testnet**: guarda 5555 XLM y los entrega completos a
