@@ -19,6 +19,7 @@ Read in this order:
 |---|---|---|
 | [mainnet.md](mainnet.md) | Spanish | Which screen and which route send each contract invocation |
 | [stellar-ecosystem.md](stellar-ecosystem.md) | Spanish | The Stellar building blocks SEYF uses and why |
+| [architecture.md](architecture.md) | Spanish | Web, Seyf-API and Android: what lives where, wallet, signing and keys (Dec 2026) |
 | [deploy-railway.md](deploy-railway.md) | Spanish | Railway migration, prepared and not executed; production is on Vercel |
 | [../database/README.md](../database/README.md) | Spanish | What Supabase stores and how to apply the schema |
 | [seyf-context.md](seyf-context.md) | Spanish | The four Stellar checks to run before building (guide for agents) |
