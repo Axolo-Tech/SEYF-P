@@ -1,0 +1,74 @@
+name: Ciclo en testnet (vault + seyf_advance)
+
+# Corre scripts/vault-testnet.sh contra testnet real: crea un vault DeFindex propio
+# (Manager multifirma 3 de 3, no actualizable), lo invierte en Blend y recorre
+# seyf_advance contra él. Usa llaves desechables; nunca toca mainnet.
+#
+# Testnet se reinicia de vez en cuando y cambia las direcciones de DeFindex,
+# Blend y Soroswap. Después de un reset se actualizan las variables del
+# repositorio (Settings → Variables): FACTORY, STRATEGY, ROUTER, USDC_ISSUER,
+# USDC_PATH. Sin ellas se usan las del script.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 12 * * 1' # lunes, 06:00 en Ciudad de México
+  pull_request:
+    paths:
+      - 'scripts/vault-testnet.sh'
+      - '.github/workflows/testnet-cycle.yml'
+
+concurrency:
+  group: testnet-cycle
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # La action de stellar-cli verifica la attestation del binario con `gh`.
+  attestations: read
+
+jobs:
+  ciclo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # soroban-sdk 29 pide rustc >= 1.91 y el target wasm32v1-none.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: soroban
+
+      # Versión con la que se probó el script.
+      - uses: stellar/stellar-cli@v30.0.1
+
+      - name: Ciclo completo
+        id: ciclo
+        env:
+          # Cuenta de testnet con USDC de Blend. Opcional: sin ella el script
+          # compra USDC en el DEX de testnet, que tiene poca liquidez.
+          USDC_FUNDER_SECRET: ${{ secrets.TESTNET_USDC_FUNDER_SECRET }}
+          FACTORY: ${{ vars.FACTORY }}
+          STRATEGY: ${{ vars.STRATEGY }}
+          ROUTER: ${{ vars.ROUTER }}
+          USDC_ISSUER: ${{ vars.USDC_ISSUER }}
+          USDC_PATH: ${{ vars.USDC_PATH }}
+        run: |
+          # Las variables vacías no deben pisar los valores del script.
+          for v in FACTORY STRATEGY ROUTER USDC_ISSUER USDC_PATH; do
+            [ -n "${!v}" ] || unset "$v"
+          done
+          bash scripts/vault-testnet.sh
+
+      - name: Resumen
+        if: success()
+        run: |
+          {
+            echo "### Ciclo en testnet"
+            echo "- Vault: \`${{ steps.ciclo.outputs.VAULT }}\`"
+            echo "- seyf_advance: \`${{ steps.ciclo.outputs.ADVANCE }}\`"
+          } >>"$GITHUB_STEP_SUMMARY"

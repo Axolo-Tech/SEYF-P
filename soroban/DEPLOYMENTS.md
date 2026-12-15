@@ -205,7 +205,7 @@ el 26 de octubre a las 13:52 UTC.
 ## Vault DeFindex propio (testnet, 14 de diciembre de 2026): ensayo
 
 Ensayo del vault que reemplazará a Meru. Se crea invocando la factory directo, sin
-el API de DeFindex, con `bash scripts/vault-testnet.sh`. Usó **llaves desechables**:
+el API de DeFindex, con `bash scripts/vault-testnet.sh` (o `ADVANCE=0` para solo el vault). Usó **llaves desechables**:
 ninguna cuenta de esta sección se usará en mainnet. El reset de testnet previsto para
 el 16 de diciembre borra este estado y puede dejar sin efecto los enlaces.
 
@@ -245,8 +245,46 @@ puntos base (20 %). Falta leerla en mainnet.
 no deja margen. El script ahora usa `--instruction-leeway 2000000`, y el
 procedimiento de emergencia de mainnet debe hacer lo mismo.
 
-**Sin probar:** `seyf_advance` contra este vault, `unpause_strategy` y rendimiento
-acumulado durante días. Nada de esta sección se ha desplegado en mainnet.
+Esa corrida usó montos del doble de los actuales: el script se redujo a 0.6 USDC
+porque el DEX de testnet tiene poca liquidez.
+
+### `seyf_advance` contra el vault propio (testnet, 14 de diciembre de 2026)
+
+La misma corrida del script sigue con la reactivación de la estrategia y con
+`seyf_advance`. El workflow `.github/workflows/testnet-cycle.yml` la repite en CI.
+
+| Pieza (testnet) | Dirección |
+| --- | --- |
+| Vault | `CCXGV4FVF6F64VZPCGKGIYCK2XD2CAK6A6LGCDXSN5NIW6N56KK2PURY` |
+| `seyf_advance` | `CAIEYSYDFBBGGIRWC6FJMVQCSNZRCXQKIHW67Z56OM6FTWTHLLHU2GQM` |
+
+El wasm se compiló con Stellar CLI 30.0.1 (sha256 `05f3a57f…`). Es el mismo
+código que mainnet, pero el hash no coincide con `64ae06cb…`, que se compiló con
+la 28.1.0. Parámetros: `apy_bps` 800, `max_advance_bps` 500, plazo de 1 a 365 días,
+tope de 10 USDC por usuario y de 100 USDC en total, lista de usuarios activa.
+
+| Paso | Resultado | Transacción |
+| --- | --- | --- |
+| `unpause_strategy` (Manager, 3 de 3) | estrategia activa | [a42729d5…](https://stellar.expert/explorer/testnet/tx/a42729d5f2e9564f50ae8a55b163be8283d1bc6e4bef3eb7dd367f9ae03bc1a7) |
+| `open_advance` sin estar en la lista | rechazado con `NotAllowed` (#2) | simulación |
+| `set_allowed` | — | [7e3d830d…](https://stellar.expert/explorer/testnet/tx/7e3d830d7b00227a9769e7bd30bfc87d35fec180cde6bce20fccaaa456255f2f) |
+| `fund_treasury` (0.02 USDC) | `treasury()` = 200 000 | [f7fb3cd6…](https://stellar.expert/explorer/testnet/tx/f7fb3cd6ead61b5ab15049ecfda48fcb877a23247578d7662a59a5c5089ef8fb) |
+| `rebalance`: todo lo ocioso a Blend | — | [2d2f01a6…](https://stellar.expert/explorer/testnet/tx/2d2f01a6ab7707e41995f5ef8a54cd43a176321e0da72052aa6b2c045086309b) |
+| `open_advance` a 30 días | `quote` = (1 499 499, 9 859); adelanto de 9 859; `treasury()` = 190 141 | [92ca20ff…](https://stellar.expert/explorer/testnet/tx/92ca20ff8bc9802713f0fea9bcce6eb1234998267bf26e6e369d3d73a8de0d1a) |
+| `settle` sin rendimiento | rechazado con `YieldNotCovered` (#5) | simulación |
+| `pause` | — | [5f444ba0…](https://stellar.expert/explorer/testnet/tx/5f444ba08ad0c1eb0881ec050be593c0bb9d5d011be98f30484f6c223fd9f11e) |
+| `open_advance` en pausa | rechazado con `Paused` (#1) | simulación |
+| `repay` en pausa | `outstanding` = 0; el usuario recupera todas sus acciones | [8f35e1dd…](https://stellar.expert/explorer/testnet/tx/8f35e1ddcc99f81100501644d8c28b3c27963d3f4d5e9e8cdd18c188c46e783c) |
+| `unpause` | — | [036c9c97…](https://stellar.expert/explorer/testnet/tx/036c9c97b5bf166e42c1d38287921e0b943261caab195499ccb4d24e1c3786bc) |
+| `open_advance` otra vez | adelanto de 9 859 | [24f63efa…](https://stellar.expert/explorer/testnet/tx/24f63efac5ddc00635fb8870ce6dab3554c3446d3be366c9a775d00cba86ae2a) |
+| Rendimiento simulado: 0.02 USDC donados al vault | — | [aeed818c…](https://stellar.expert/explorer/testnet/tx/aeed818ccd5e61377e9bde9467c1033eabf02cba229f8c7aea94cc483d57bd6a) |
+| `rebalance`: lo donado también a Blend | sin saldo ocioso: `settle` tiene que sacar de Blend | [71447441…](https://stellar.expert/explorer/testnet/tx/71447441f01148f7245b361ce4b44c3cda57d820dade22749c459956467f51f5) |
+| `settle` (firmado por un tercero) | `unlock_status` = (1 599 466, 1 509 358); posición cerrada, `outstanding` = 0, `treasury()` = 200 000 | [3d721c23…](https://stellar.expert/explorer/testnet/tx/3d721c235fa60cdcaf0b3c256b079df0b199a6059050302934de7097e60dff2c) |
+| `withdraw_treasury` (admin, 0.02 USDC) | — | [04114c0d…](https://stellar.expert/explorer/testnet/tx/04114c0dc4f857275bc59910a4f3ae966fc0273f7b66e6f7a665e6da3e211479) |
+
+**Sin probar:** rendimiento real acumulado durante días (aquí se simuló con una
+donación) y el caso en que el rendimiento nunca cubre el adelanto más allá de
+`YieldNotCovered`. Nada de esta sección se ha desplegado en mainnet.
 
 ## Bóveda Ship It (`seyf_boveda`, testnet) — reto exprés 2026-11-26
 
