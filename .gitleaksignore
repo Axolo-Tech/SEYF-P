@@ -1,0 +1,13 @@
+# Falsos positivos de gitleaks, revisados a mano el 14-dic-2026. Ninguno es secreto:
+# .env.example: dirección de contrato (C…)
+1aa20a7a2fe825a32f276019bd643345cd399c03:.env.example:generic-api-key:124
+# .env.example: dirección de contrato (C…)
+0ca95e70789615903e38cccfdddad5ed15d02760:.env.example:generic-api-key:123
+# .env.example: dirección de contrato (C…)
+0ca95e70789615903e38cccfdddad5ed15d02760:.env.example:generic-api-key:124
+# contracts/README.md: texto de ejemplo, no una llave
+1b88ac8bc13debacc63fc6611a28aad440ef967c:contracts/README.md:generic-api-key:76
+# public/.well-known/stellar.toml: llave PÚBLICA de firma SEP-10 (G…)
+379f6c531cc2af92f8d3b6844c10954b5eb9b728:public/.well-known/stellar.toml:generic-api-key:11
+# public/.well-known/stellar.toml: llave PÚBLICA de firma SEP-10 (G…)
+e4f30423c736c9696ed06eb55007e163bfde0277:public/.well-known/stellar.toml:generic-api-key:11
