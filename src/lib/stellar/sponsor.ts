@@ -307,9 +307,15 @@ function assertSponsorableOperations(tx: Transaction, account: string, sponsor: 
       begin.sponsoredId === account &&
       middle.type === 'createAccount' &&
       middle.destination === account &&
+      Number(middle.startingBalance) === 0 &&
       end.type === 'endSponsoringFutureReserves' &&
       end.source === account
     if (!ok) throw new SponsorForbiddenError('Esta transacción no se puede patrocinar.')
+    // La armó `buildSponsoredAccountCreation` y el sponsor la firmó al armarla. Sin
+    // esa firma la red la rechaza y el sponsor pagaría la comisión del intento.
+    if (!hasSignature(tx, sponsorKeypair())) {
+      throw new SponsorForbiddenError('Esta transacción no la armó SEYF.')
+    }
     return
   }
 
