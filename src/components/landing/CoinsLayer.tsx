@@ -78,7 +78,8 @@ export default function CoinsLayer({
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      const lowPower = window.matchMedia("(max-width: 880px), (pointer: coarse)").matches;
+      renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: true, powerPreference: lowPower ? "low-power" : "default" });
     } catch {
       return;
     }

@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { ARCS, LIME, VIOLET, buildArc, makeBumpTexture } from "./Symbol3D";
+import { getOptimalPixelRatio, isLowPowerDevice } from "@/lib/perf/webgl";
 
 export type Brand3DKind = "coin" | "vault" | "bolt";
 
@@ -152,15 +153,15 @@ export default function Brand3D({
     const host = hostRef.current;
     if (!host) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lite = window.matchMedia("(max-width: 880px), (pointer: coarse)").matches;
+    const lite = window.matchMedia("(max-width: 880px), (pointer: coarse)").matches || isLowPowerDevice();
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: lite ? "low-power" : "default" });
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.75 : 2));
+    renderer.setPixelRatio(getOptimalPixelRatio(lite));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
     renderer.outputColorSpace = THREE.SRGBColorSpace;

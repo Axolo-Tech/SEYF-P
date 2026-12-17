@@ -85,6 +85,8 @@ export function buildArc(a: (typeof ARCS)[number], mat: THREE.Material, lite = f
   return g;
 }
 
+import { getOptimalPixelRatio, isLowPowerDevice } from "@/lib/perf/webgl";
+
 export default function Symbol3D({
   progress,
   className,
@@ -110,7 +112,8 @@ export default function Symbol3D({
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      const lowPower = window.matchMedia("(max-width: 880px), (pointer: coarse)").matches || isLowPowerDevice();
+      renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: true, powerPreference: lowPower ? "low-power" : "default" });
     } catch {
       return; // sin WebGL: el contenedor queda con su fondo/fallback CSS
     }
