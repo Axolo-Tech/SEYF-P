@@ -14,6 +14,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { ARCS, LIME, VIOLET, buildArc, makeBumpTexture } from "./Symbol3D";
 import { getOptimalPixelRatio, isLowPowerDevice } from "@/lib/perf/webgl";
+import { acquireSharedWebGLRenderer, copyRendererToCanvas, releaseSharedWebGLRenderer } from "@/lib/perf/webglHost";
 
 export type Brand3DKind = "coin" | "vault" | "bolt";
 
@@ -155,18 +156,24 @@ export default function Brand3D({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const lite = window.matchMedia("(max-width: 880px), (pointer: coarse)").matches || isLowPowerDevice();
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: lite ? "low-power" : "default" });
-    } catch {
-      return;
-    }
-    renderer.setPixelRatio(getOptimalPixelRatio(lite));
+    const sharedRenderer = acquireSharedWebGLRenderer();
+    if (!sharedRenderer) return;
+    const renderer = sharedRenderer;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.domElement.style.cssText = "width:100%;height:100%;display:block";
-    host.appendChild(renderer.domElement);
+    const targetCanvas = document.createElement("canvas");
+    targetCanvas.style.cssText = "width:100%;height:100%;display:block";
+    host.appendChild(targetCanvas);
+    const drawFrame = () => {
+      const dpr = getOptimalPixelRatio(lite);
+      const w = host.clientWidth || 1;
+      const h = host.clientHeight || 1;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      drawFrame();
+      copyRendererToCanvas(renderer, targetCanvas, Math.round(w * dpr), Math.round(h * dpr));
+    };
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -207,7 +214,7 @@ export default function Brand3D({
     resize();
     const ro = new ResizeObserver(() => {
       resize();
-      if (reduced) renderer.render(scene, camera);
+      if (reduced) drawFrame();
     });
     ro.observe(host);
 
@@ -273,12 +280,12 @@ export default function Brand3D({
       }
       // la perilla de la bóveda gira al abrir y luego se mece
       if (dial) dial.rotation.z = (1 - Math.min(1, t / 1.4)) * Math.PI * 2 + Math.sin(t * 0.8) * 0.15;
-      renderer.render(scene, camera);
+      drawFrame();
     };
 
     if (reduced) {
       rig.scale.setScalar(1);
-      renderer.render(scene, camera);
+      drawFrame();
     } else {
       frame();
     }
@@ -300,8 +307,8 @@ export default function Brand3D({
       envTex.dispose();
       bump.dispose();
       pmrem.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      releaseSharedWebGLRenderer();
+      targetCanvas.remove();
     };
   }, [kind, float]);
 
