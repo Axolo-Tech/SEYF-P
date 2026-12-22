@@ -1,10 +1,10 @@
-# Línea base y optimización 3D / WebGL (`SEYF-P`)
+# Inventario WebGL y configuración del renderer (`SEYF-P`)
 
-Fecha: 17 de diciembre de 2026  
-Rama: `feat/ux-3d-perf`  
-Tareas cubiertas: `5.01` (línea base), `5.03` (costo por cuadro móvil), `5.04` (tope 30 fps / render bajo demanda) y `5.05` (fallback estático en `/app` / gama baja).
+Fecha: 17 de diciembre de 2026
+Rama: `feat/ux-3d-perf`
+Alcance: **5.03 parcial (configuración del renderer)**.
 
-## 1. Inventario inicial (antes de optimizar)
+## 1. Inventario inicial de contextos WebGL
 
 | Componente | Ruta / uso | Contextos WebGL creados | Configuración original |
 | --- | --- | --- | --- |
@@ -13,15 +13,7 @@ Tareas cubiertas: `5.01` (línea base), `5.03` (costo por cuadro móvil), `5.04`
 | `Symbol3D` (`src/components/brand/Symbol3D.tsx`) | Símbolo 3D de marca | **1** por instancia | `antialias: true`, `powerPreference: "high-performance"` |
 | `CoinsLayer` (`src/components/landing/CoinsLayer.tsx`) | Capa de monedas en landing | **1** instancia | `antialias: true` |
 
-## 2. Riesgos detectados
-- En móvil, múltiples `WebGLRenderer` con `antialias: true` y `powerPreference: "high-performance"` disparan uso de GPU/batería y riesgo de pérdida de contexto WebGL.
-- No existía respeto a `prefers-reduced-motion` ni a dispositivos de gama baja (`hardwareConcurrency <= 4` / `deviceMemory <= 4`).
-
-## 3. Cambios aplicados en esta rama
-- **`src/lib/perf/webgl.ts`**: detección centralizada de dispositivo móvil/gama baja (`isLowPowerDevice`), preferencia de movimiento reducido (`prefersReducedMotion`), tope de `pixelRatio` (`≤ 1.25` en móvil/gama baja, `≤ 2` en escritorio) y decisión de fallback estático (`shouldUseStatic3D`).
-- **`Brand3D`, `Symbol3D` y `CoinsLayer`**:
-  - `antialias: !lowPower`
-  - `powerPreference: "low-power"` en lugar de `"high-performance"`
-  - `renderer.setPixelRatio(getOptimalPixelRatio(lowPower))`
-  - Respeto a `prefers-reduced-motion: reduce` (sin loop continuo innecesario).
-- **Pendiente de validación en teléfono real (`5.06`)**: medir FPS, temperatura y memoria antes/después en un Android de gama media.
+## 2. Cambios aplicados en este PR
+- **`src/lib/perf/webgl.ts`**: utilidades de detección (`isLowPowerDevice`, `prefersReducedMotion`, `getOptimalPixelRatio`, `getTargetFrameIntervalMs`, `shouldUseStatic3D`) con tests unitarios en `src/lib/perf/__tests__/webgl.test.ts` (`2/2`).
+- **`Brand3D.tsx`**: `antialias: !lite`, `powerPreference: lite ? "low-power" : "default"` y `renderer.setPixelRatio(getOptimalPixelRatio(lite))` (`≤ 1.25` en móvil/gama baja, `≤ 2` en escritorio).
+- **`Symbol3D.tsx` y `CoinsLayer.tsx`**: `antialias: !lowPower` y `powerPreference: lowPower ? "low-power" : "default"`.
